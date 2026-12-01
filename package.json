@@ -1,0 +1,33 @@
+{
+  "name": "junior-high-starter-village",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "國中新手村：AI 個人微進步雷達圖 × 溫暖週報",
+  "homepage": "https://wendy121888-tech.github.io/Junior-High-Starter-Village/",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d dist"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "chart.js": "^4.4.8",
+    "lucide-react": "^0.483.0",
+    "react": "^19.0.0",
+    "react-chartjs-2": "^5.3.0",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.15",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "gh-pages": "^6.3.0",
+    "tailwindcss": "^4.0.15",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.2"
+  }
+}
