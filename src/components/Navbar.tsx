@@ -63,12 +63,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   const xpProgress = Math.min(100, Math.round((xp / nextLevelXp) * 100));
 
   return (
-    <header className="sticky top-0 z-30 border-b border-amber-200/70 bg-[#FDF8F0]/92 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-warm)] bg-morning-wash backdrop-blur-md">
       <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Brand */}
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-sm shadow-amber-300/60">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-white shadow-xs">
               <Sparkles className="h-6 w-6" />
             </div>
             <div>
@@ -76,7 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <h1 className="text-base font-extrabold tracking-tight text-stone-800 sm:text-lg">
                   國中新手村
                 </h1>
-                <span className="hidden rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 sm:inline-block">
+                <span className="hidden rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-accent)] sm:inline-block">
                   只跟昨天的自己比
                 </span>
               </div>
@@ -88,8 +88,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Right controls: Level Pill + AI Mode */}
           <div className="flex items-center gap-2.5">
-            <div className="hidden items-center gap-2.5 rounded-2xl border border-amber-200 bg-white px-3 py-1.5 shadow-xs md:flex">
-              <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
+            <div className="hidden items-center gap-2.5 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-3 py-1.5 shadow-xs md:flex">
+              <span className="rounded-lg bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-bold text-[var(--color-accent)]">
                 Lv.{level}
               </span>
               <div className="w-24">
@@ -97,9 +97,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span>微進步 EXP</span>
                   <span>{xp}/{nextLevelXp}</span>
                 </div>
-                <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-amber-100">
+                <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-soft)]">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-500 transition-all duration-500"
+                    className="h-full rounded-full bg-[var(--color-primary)] transition-all duration-500"
                     style={{ width: `${xpProgress}%` }}
                   />
                 </div>
@@ -111,8 +111,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={onOpenApiModal}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 hasApiKey
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                  : 'border-amber-200 bg-white text-stone-700 hover:bg-amber-50'
+                  ? 'border-[var(--border-soft)] bg-[var(--accent-soft)] text-[var(--color-accent)] hover:bg-white'
+                  : 'border-[var(--border-soft)] bg-white text-[var(--text-main)] hover:bg-[var(--bg-page)]'
               }`}
             >
               <KeyRound className="h-3.5 w-3.5" />
@@ -133,8 +133,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => onSelectTab(tab.id)}
                 className={`flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer sm:text-sm ${
                   isActive
-                    ? 'bg-stone-800 text-amber-50 shadow-sm'
-                    : 'bg-white/75 text-stone-600 hover:bg-amber-100/70 hover:text-stone-900'
+                    ? 'bg-[var(--color-primary)] text-white shadow-xs'
+                    : 'border border-transparent bg-white/75 text-[var(--text-muted)] hover:border-[var(--border-soft)] hover:bg-white hover:text-[var(--text-main)]'
                 }`}
               >
                 <Icon className="h-4 w-4" />

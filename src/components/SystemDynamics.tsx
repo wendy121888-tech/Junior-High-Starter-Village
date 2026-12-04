@@ -29,7 +29,7 @@ const LOOP_DETAILS: LoopDetail[] = [
     badge: '增強迴路 R1（惡性循環）',
     title: '課業與時間焦慮迴路',
     polarity: '愈努力硬撐 ➔ 愈疲憊挫折',
-    toneClasses: 'border-amber-300 bg-amber-50/70 text-amber-900',
+    toneClasses: 'border-[var(--border-soft)] bg-[var(--accent-soft)] text-[var(--color-accent)]',
     summary:
       '國一新生在「課業學習與時間管理」適應度僅 2.86 / 5 分。面對科目變多變難、小考頻率過高，55% 學生陷入高壓與無奈，只能靠熬夜趕工，隔天精神更差、更容易挫折。',
     chain: [
@@ -47,7 +47,7 @@ const LOOP_DETAILS: LoopDetail[] = [
     badge: '增強迴路 R2（壓力加乘）',
     title: '期待與比較壓力迴路',
     polarity: '只看分數排名 ➔ 親子衝突與逃避',
-    toneClasses: 'border-rose-300 bg-rose-50/70 text-rose-900',
+    toneClasses: 'border-[var(--border-soft)] bg-[var(--accent-soft)] text-[var(--color-accent)]',
     summary:
       '50.0% 的焦慮來自「害怕辜負家長或老師期待」，45.5% 來自「成績排名不安」。當家裡只看得到考卷分數，家長因擔心而責備或比較，孩子更容易逃避溝通，引發親子衝突。',
     chain: [
@@ -65,7 +65,7 @@ const LOOP_DETAILS: LoopDetail[] = [
     badge: '調節迴路 B1（系統槓桿解方）',
     title: '微進步雷達 × 溫暖週報支持迴路',
     polarity: '切斷焦慮迴路 ➔ 重建自我效能與親子對話',
-    toneClasses: 'border-emerald-300 bg-emerald-50/80 text-emerald-900',
+    toneClasses: 'border-[var(--border-soft)] bg-[color-mix(in_srgb,var(--color-primary)_8%,white)] text-[var(--color-primary)]',
     summary:
       '透過 RPG「新手村」隱喻，將冷冰冰的班級排名替換為「只與昨天比較的五維度微進步雷達圖」，並以 AI 溫暖週報提供家長 3 句非比較式鼓勵範本，從系統結構上同時煞住 R1 與 R2！',
     chain: [
@@ -95,10 +95,10 @@ export const SystemDynamics: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Research Insights Strip */}
-      <section className="rounded-3xl border border-amber-200/80 bg-white p-5 shadow-xs sm:p-6">
+      <section className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-800">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold text-[var(--color-accent)]">
               <BarChart3 className="h-3.5 w-3.5" />
               <span>國一新生問卷調查實證數據</span>
             </div>
@@ -114,10 +114,10 @@ export const SystemDynamics: React.FC = () => {
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {RESEARCH_INSIGHTS.map((item) => {
             const toneStyles: Record<string, string> = {
-              amber: 'border-amber-200 bg-amber-50/70 text-amber-900',
-              rose: 'border-rose-200 bg-rose-50/70 text-rose-900',
-              indigo: 'border-indigo-200 bg-indigo-50/70 text-indigo-900',
-              emerald: 'border-emerald-200 bg-emerald-50/70 text-emerald-900',
+              amber: 'border-[var(--border-soft)] bg-[var(--accent-soft)] text-[var(--color-accent)]',
+              rose: 'border-[var(--border-soft)] bg-[var(--accent-soft)] text-[var(--color-accent)]',
+              indigo: 'border-[var(--border-soft)] bg-[var(--bg-card)] text-[var(--text-main)]',
+              emerald: 'border-[var(--border-soft)] bg-[color-mix(in_srgb,var(--color-primary)_8%,white)] text-[var(--color-primary)]',
             };
             return (
               <div
@@ -140,7 +140,7 @@ export const SystemDynamics: React.FC = () => {
       {/* Interactive Causal Loop Diagram + Loop Detail */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Interactive Diagram */}
-        <div className="rounded-3xl border border-amber-200/80 bg-white p-5 shadow-xs sm:p-6 lg:col-span-7">
+        <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-extrabold text-stone-800 sm:text-lg">
@@ -162,8 +162,8 @@ export const SystemDynamics: React.FC = () => {
               }}
               className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-extrabold shadow-xs transition cursor-pointer ${
                 interventionActive
-                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                  : 'bg-rose-600 text-white hover:bg-rose-700'
+                  ? 'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)]'
+                  : 'border border-[var(--border-soft)] bg-white text-[var(--text-main)] hover:bg-[var(--accent-soft)]'
               }`}
             >
               {interventionActive ? (
@@ -187,8 +187,8 @@ export const SystemDynamics: React.FC = () => {
               onClick={() => setFocusLoop('R1')}
               className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 focusLoop === 'R1'
-                  ? 'border-amber-500 bg-amber-100 text-amber-950'
-                  : 'border-stone-200 bg-white text-stone-600 hover:bg-amber-50'
+                  ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
+                  : 'border-[var(--border-soft)] bg-white text-[var(--text-main)] hover:bg-[var(--bg-page)]'
               }`}
             >
               R1 課業與時間焦慮
@@ -198,8 +198,8 @@ export const SystemDynamics: React.FC = () => {
               onClick={() => setFocusLoop('R2')}
               className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 focusLoop === 'R2'
-                  ? 'border-rose-500 bg-rose-100 text-rose-950'
-                  : 'border-stone-200 bg-white text-stone-600 hover:bg-rose-50'
+                  ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
+                  : 'border-[var(--border-soft)] bg-white text-[var(--text-main)] hover:bg-[var(--accent-soft)]'
               }`}
             >
               R2 期待與比較壓力
@@ -212,8 +212,8 @@ export const SystemDynamics: React.FC = () => {
               }}
               className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 focusLoop === 'B1'
-                  ? 'border-emerald-500 bg-emerald-100 text-emerald-950'
-                  : 'border-stone-200 bg-white text-stone-600 hover:bg-emerald-50'
+                  ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
+                  : 'border-[var(--border-soft)] bg-white text-[var(--text-main)] hover:bg-[color-mix(in_srgb,var(--color-primary)_8%,white)]'
               }`}
             >
               B1 微進步 × 溫暖週報（槓桿解）
@@ -221,7 +221,7 @@ export const SystemDynamics: React.FC = () => {
           </div>
 
           {/* SVG Diagram */}
-          <div className="mt-4 overflow-hidden rounded-2xl border border-stone-200/80 bg-[#FFFDF9] p-3">
+          <div className="mt-4 overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-3">
             <svg
               viewBox="0 0 680 390"
               className="h-auto w-full select-none"
@@ -237,7 +237,7 @@ export const SystemDynamics: React.FC = () => {
                   refY="3"
                   orient="auto"
                 >
-                  <path d="M0,0 L0,6 L7,3 z" fill="#D97706" />
+                  <path d="M0,0 L0,6 L7,3 z" fill="#D97736" />
                 </marker>
                 <marker
                   id="arrow-rose"
@@ -257,7 +257,7 @@ export const SystemDynamics: React.FC = () => {
                   refY="3"
                   orient="auto"
                 >
-                  <path d="M0,0 L0,6 L7,3 z" fill="#059669" />
+                  <path d="M0,0 L0,6 L7,3 z" fill="#2E6F5E" />
                 </marker>
               </defs>
 
@@ -269,21 +269,21 @@ export const SystemDynamics: React.FC = () => {
                 <path
                   d="M 185 88 Q 90 120 95 200"
                   fill="none"
-                  stroke="#D97706"
+                  stroke="#D97736"
                   strokeWidth="2.5"
                   markerEnd="url(#arrow-amber)"
                 />
                 <path
                   d="M 115 245 Q 150 325 260 315"
                   fill="none"
-                  stroke="#D97706"
+                  stroke="#D97736"
                   strokeWidth="2.5"
                   markerEnd="url(#arrow-amber)"
                 />
                 <path
                   d="M 305 278 Q 275 180 250 108"
                   fill="none"
-                  stroke="#D97706"
+                  stroke="#D97736"
                   strokeWidth="2.5"
                   markerEnd="url(#arrow-amber)"
                 />
@@ -292,7 +292,7 @@ export const SystemDynamics: React.FC = () => {
                   cy="208"
                   r="24"
                   fill="#FEF3C7"
-                  stroke="#D97706"
+                  stroke="#D97736"
                   strokeWidth="2"
                 />
                 <text
@@ -375,7 +375,7 @@ export const SystemDynamics: React.FC = () => {
                   <path
                     d="M 335 182 Q 305 135 280 105"
                     fill="none"
-                    stroke="#059669"
+                    stroke="#2E6F5E"
                     strokeWidth="3"
                     strokeDasharray="6 4"
                     markerEnd="url(#arrow-emerald)"
@@ -383,7 +383,7 @@ export const SystemDynamics: React.FC = () => {
                   <path
                     d="M 408 212 Q 485 240 505 282"
                     fill="none"
-                    stroke="#059669"
+                    stroke="#2E6F5E"
                     strokeWidth="3"
                     strokeDasharray="6 4"
                     markerEnd="url(#arrow-emerald)"
@@ -436,7 +436,7 @@ export const SystemDynamics: React.FC = () => {
                   height="52"
                   rx="16"
                   fill="#FFFBEB"
-                  stroke="#D97706"
+                  stroke="#D97736"
                   strokeWidth="2"
                 />
                 <text
@@ -469,7 +469,7 @@ export const SystemDynamics: React.FC = () => {
                   height="46"
                   rx="14"
                   fill="#FFFBEB"
-                  stroke="#D97706"
+                  stroke="#D97736"
                   strokeWidth="2"
                 />
                 <text
@@ -602,7 +602,7 @@ export const SystemDynamics: React.FC = () => {
                     height="60"
                     rx="18"
                     fill="#ECFDF5"
-                    stroke="#059669"
+                    stroke="#2E6F5E"
                     strokeWidth="2.5"
                   />
                   <text
@@ -675,7 +675,7 @@ export const SystemDynamics: React.FC = () => {
           </div>
 
           {/* Judge / Demo Quick Talking Points */}
-          <div className="rounded-3xl border border-amber-200/80 bg-white p-5 shadow-xs">
+          <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs">
             <h4 className="flex items-center gap-2 text-sm font-extrabold text-stone-800">
               <RefreshCcw className="h-4 w-4 text-emerald-600" />
               <span>為什麼這個設計能真正改變現況？</span>

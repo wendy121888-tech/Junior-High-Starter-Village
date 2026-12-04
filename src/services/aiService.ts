@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { DIMENSION_MAP, DIMENSIONS } from '../data/initialData';
+import { DEFAULT_MENTOR_ID, MENTORS, MentorId } from '../data/mentors';
 import {
   ChatMessage,
   CompanionMode,
@@ -122,46 +123,73 @@ function buildMockTreeholeReply(input: string): CompanionReplyResult {
   };
 }
 
+function buildMentorMockReply(
+  mode: CompanionMode,
+  input: string,
+  mentorId: MentorId
+): CompanionReplyResult {
+  const reply =
+    mode === 'socratic'
+      ? buildMockSocraticReply(input)
+      : buildMockTreeholeReply(input);
+  const mentor = MENTORS[mentorId];
+  const greetingByMentor: Record<MentorId, string> = {
+    qing: '嗨，我是小晴。今天的心情和小進步，都可以放心說給我聽。',
+    zhe: '我是阿哲，我們把卡關拆成條件、步驟，再一起確認。',
+    mili: '米粒上線！先把一大團煩惱縮成一小口，不用跟待辦清單硬碰硬。',
+  };
+
+  return {
+    ...reply,
+    hintTag: `${mentor.name}・${reply.hintTag}`,
+    content: `${greetingByMentor[mentorId]}\n\n${reply.content.replaceAll('小光', mentor.name)}`,
+  };
+}
+
 export async function getCompanionReply(
   mode: CompanionMode,
   userMessage: string,
   history: ChatMessage[],
-  apiKey?: string
+  apiKey?: string,
+  mentorId: MentorId = DEFAULT_MENTOR_ID
 ): Promise<CompanionReplyResult> {
   const trimmedKey = apiKey?.trim();
 
   if (!trimmedKey) {
     // 模擬稍微自然的思考延遲
     await new Promise((resolve) => setTimeout(resolve, 450));
-    return mode === 'socratic'
-      ? buildMockSocraticReply(userMessage)
-      : buildMockTreeholeReply(userMessage);
+    return buildMentorMockReply(mode, userMessage, mentorId);
   }
 
   try {
     const genAI = new GoogleGenerativeAI(trimmedKey);
     const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
+    const mentor = MENTORS[mentorId];
 
     const systemInstruction =
       mode === 'socratic'
-        ? `你是「國中新手村」的 AI 陪練引路人「小光」，專門協助台灣國一新生克服課業卡關。
+        ? `你是「國中新手村」的學長姐「${mentor.name}」，專門協助台灣國一新生克服課業卡關。
 請遵守以下原則：
 1. 使用溫暖、像學長姐般鼓勵的繁體中文（台灣教育用語，例如段考、聯絡簿、國一、正負數）。
 2. 絕對不要直接給出完整解答或叫學生死背，必須使用「蘇格拉底引導法」：先肯定提問的勇氣，再用一個生活化比喻拆解觀念，最後只問 1 個小問題引導學生自己想下一步。
 3. 回覆控制在 180~250 字以內，分段清楚、好閱讀。`
-        : `你是「國中新手村」的情緒樹洞守護者「小光」，陪伴面臨國一適應壓力的學生。
+        : `你是「國中新手村」的學長姐「${mentor.name}」，陪伴面臨國一適應壓力的學生。
 請遵守以下原則：
 1. 使用溫柔、深度同理的繁體中文，不說教、不責備、不拿分數與他人比較。
 2. 先接住學生的疲憊、考試焦慮或害怕辜負家長期待的情緒，讓他們知道這在國一適應期很正常。
 3. 提供一個極小、做得到的減壓行動，並溫柔邀請他們使用介面上的「2 分鐘呼吸減壓引導」。
 4. 回覆控制在 160~220 字以內。`;
+    const mentorInstruction = `角色設定：${mentor.role}，擅長${mentor.specialty}。${mentor.voiceStyle}
+請以「${mentor.name}」自稱，維持像真實學長姐談心的語氣，不要提到自己是語音助理。`;
 
     const recentContext = history
       .slice(-4)
-      .map((m) => `${m.role === 'user' ? '學生' : '小光'}：${m.content}`)
+      .map((m) => `${m.role === 'user' ? '學生' : mentor.name}：${m.content}`)
       .join('\n');
 
     const prompt = `${systemInstruction}
+
+${mentorInstruction}
 
 近期對話：
 ${recentContext || '（新對話開始）'}
@@ -173,15 +201,12 @@ ${recentContext || '（新對話開始）'}
 
     return {
       content: text.trim(),
-      hintTag: mode === 'socratic' ? 'Gemini 蘇格拉底引導' : 'Gemini 樹洞溫暖陪伴',
+      hintTag: `${mentor.name}・${mode === 'socratic' ? 'Gemini 蘇格拉底引導' : 'Gemini 樹洞溫暖陪伴'}`,
       isLiveAI: true,
     };
   } catch (err) {
     console.warn('Gemini API fallback to mock:', err);
-    const fallback =
-      mode === 'socratic'
-        ? buildMockSocraticReply(userMessage)
-        : buildMockTreeholeReply(userMessage);
+    const fallback = buildMentorMockReply(mode, userMessage, mentorId);
     return {
       ...fallback,
       hintTag: `${fallback.hintTag}（API 連線異常，已自動切換離線演示）`,

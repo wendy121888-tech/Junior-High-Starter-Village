@@ -85,10 +85,10 @@ export const WeeklyReport: React.FC<WeeklyReportProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Aggregation Header */}
-      <section className="rounded-3xl border border-amber-200/80 bg-white p-5 shadow-xs sm:p-6">
+      <section className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold text-[var(--color-accent)]">
               <HeartHandshake className="h-3.5 w-3.5" />
               <span>親子溝通橋樑・回應 45.5% 渴望鼓勵而非責備的需求</span>
             </div>
@@ -104,7 +104,7 @@ export const WeeklyReport: React.FC<WeeklyReportProps> = ({
             type="button"
             onClick={handleGenerate}
             disabled={loading}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-stone-800 px-5 py-3 text-xs font-bold text-amber-50 shadow-sm transition hover:bg-stone-900 disabled:opacity-50 cursor-pointer sm:text-sm"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-5 py-3 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--color-primary-hover)] disabled:opacity-50 cursor-pointer sm:text-sm"
           >
             {loading ? (
               <>
@@ -124,26 +124,26 @@ export const WeeklyReport: React.FC<WeeklyReportProps> = ({
       {report && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Card 1: Student Adventure Badge Letter */}
-          <article className="flex flex-col justify-between rounded-3xl border border-amber-200 bg-gradient-to-b from-[#FFFDF7] to-[#FFF6E5] p-6 shadow-xs lg:col-span-6">
+          <article className="flex flex-col justify-between rounded-3xl border border-dashed border-[var(--border-warm)] bg-[var(--bg-warm-soft)] p-6 shadow-xs lg:col-span-6">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-200/70 px-3 py-1 text-xs font-extrabold text-amber-950">
-                  <Mail className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-peach-soft)] px-3 py-1 text-xs font-extrabold text-[var(--text-warm)]">
+                  <Mail className="h-3.5 w-3.5 text-[var(--color-warm-orange)]" />
                   <span>給學生的冒險徽章信</span>
                 </span>
-                <span className="text-[11px] font-medium text-stone-400">
+                <span className="text-[11px] font-medium text-[var(--text-muted)]">
                   生成於 {report.generatedAt}
                 </span>
               </div>
 
               {/* Unlocked Badge Showcase */}
-              <div className="mt-5 flex items-center gap-4 rounded-2xl border border-amber-200/80 bg-white/90 p-4 shadow-xs">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-100 to-orange-100 text-3xl animate-float">
+              <div className="mt-5 flex items-center gap-4 rounded-2xl border border-dashed border-[var(--border-warm)] bg-[var(--bg-peach-soft)] p-4 shadow-xs">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-3xl animate-float">
                   {report.studentLetter.badgeEmoji}
                 </div>
                 <div>
-                  <div className="flex items-center gap-1 text-[11px] font-bold text-amber-700">
-                    <Award className="h-3.5 w-3.5" />
+                  <div className="flex items-center gap-1 text-[11px] font-bold text-[var(--text-warm)]">
+                    <Award className="h-3.5 w-3.5 text-[var(--color-warm-amber)]" />
                     <span>本週解鎖榮譽徽章</span>
                   </div>
                   <div className="text-base font-extrabold text-stone-800">
@@ -156,21 +156,21 @@ export const WeeklyReport: React.FC<WeeklyReportProps> = ({
                 {report.studentLetter.title}
               </h3>
 
-              <p className="mt-3 text-sm leading-relaxed text-stone-700">
+              <p className="mt-3 text-sm leading-relaxed text-[var(--text-warm)]">
                 {report.studentLetter.narrative}
               </p>
 
-              <div className="mt-5 rounded-2xl border border-amber-200/70 bg-white/80 p-4">
-                <div className="text-xs font-extrabold text-stone-700">
+              <div className="mt-5 rounded-2xl border border-dashed border-[var(--border-warm)] bg-[var(--bg-warm-soft)] p-4">
+                <div className="text-xs font-extrabold text-[var(--text-warm)]">
                   本週你克服的新手村關卡：
                 </div>
                 <ul className="mt-2.5 space-y-2">
                   {report.studentLetter.conqueredChallenges.map((item, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-2 text-xs leading-relaxed text-stone-700 sm:text-sm"
+                      className="flex items-start gap-2 text-xs leading-relaxed text-[var(--text-warm)] sm:text-sm"
                     >
-                      <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                      <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-warm-amber)]" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -178,20 +178,20 @@ export const WeeklyReport: React.FC<WeeklyReportProps> = ({
               </div>
             </div>
 
-            <div className="mt-5 rounded-2xl bg-amber-900/5 px-4 py-3 text-xs font-semibold text-amber-950">
+            <div className="mt-5 rounded-2xl border border-dashed border-[var(--border-warm)] bg-[var(--bg-warm-soft)] px-4 py-3 text-xs font-semibold text-[var(--text-warm)]">
               🧭 {report.studentLetter.nextWeekQuest}
             </div>
           </article>
 
           {/* Card 2: Parent Warm Communication Translator */}
-          <article className="flex flex-col justify-between rounded-3xl border border-emerald-200 bg-gradient-to-b from-[#F9FDFB] to-[#EEF9F3] p-6 shadow-xs lg:col-span-6">
+          <article className="flex flex-col justify-between rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-6 shadow-xs lg:col-span-6">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-200/70 px-3 py-1 text-xs font-extrabold text-emerald-950">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-extrabold text-[var(--color-accent)]">
                   <HeartHandshake className="h-3.5 w-3.5" />
                   <span>給家長的溫暖溝通翻譯機</span>
                 </span>
-                <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                <span className="rounded-full border border-[var(--border-soft)] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-primary)]">
                   {report.isLiveAI ? 'Gemini 生成' : '演示模式'}
                 </span>
               </div>
@@ -205,8 +205,8 @@ export const WeeklyReport: React.FC<WeeklyReportProps> = ({
               </p>
 
               {/* Visible Effort Bullets */}
-              <div className="mt-4 space-y-2 rounded-2xl border border-emerald-200/80 bg-white/85 p-4">
-                <div className="text-xs font-extrabold text-emerald-900">
+              <div className="mt-4 space-y-2 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-warm-soft)] p-4">
+                <div className="text-xs font-extrabold text-[var(--color-primary)]">
                   看得見的努力過程（非分數指標）：
                 </div>
                 {report.parentBridge.highlightPoints.map((pt, idx) => (
@@ -214,7 +214,7 @@ export const WeeklyReport: React.FC<WeeklyReportProps> = ({
                     key={idx}
                     className="flex items-start gap-2 text-xs leading-relaxed text-stone-700"
                   >
-                    <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                    <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-primary)]" />
                     <span>{pt}</span>
                   </p>
                 ))}
@@ -223,16 +223,16 @@ export const WeeklyReport: React.FC<WeeklyReportProps> = ({
               {/* 3 Non-Comparative Encouragement Templates */}
               <div className="mt-5">
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-stone-800">
-                  <MessageSquareQuote className="h-4 w-4 text-rose-500" />
+                  <MessageSquareQuote className="h-4 w-4 text-[var(--color-warm-orange)]" />
                   <span>給爸媽的 3 句「非比較式鼓勵」對話範本：</span>
                 </div>
                 <div className="mt-2.5 space-y-2.5">
                   {report.parentBridge.encouragementTemplates.map((quote, idx) => (
                     <div
                       key={idx}
-                      className="rounded-2xl border border-rose-200/70 bg-white p-3.5 text-xs leading-relaxed font-medium text-stone-700 shadow-2xs sm:text-sm"
+                      className="rounded-2xl border border-dashed border-[var(--border-warm)] bg-[var(--bg-warm-soft)] p-3.5 text-xs leading-relaxed font-medium text-[var(--text-warm)] shadow-xs sm:text-sm"
                     >
-                      <span className="mr-1.5 inline-block rounded-md bg-rose-100 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-700">
+                      <span className="mr-1.5 inline-block rounded-md bg-[var(--bg-peach-soft)] px-1.5 py-0.5 text-[10px] font-extrabold text-[var(--text-warm)]">
                         範本 {idx + 1}
                       </span>
                       {quote}
@@ -248,8 +248,8 @@ export const WeeklyReport: React.FC<WeeklyReportProps> = ({
                 onClick={handleCopyForParents}
                 className={`flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-extrabold shadow-sm transition cursor-pointer ${
                   copied
-                    ? 'bg-emerald-700 text-white'
-                    : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                    ? 'bg-[var(--color-primary-hover)] text-white'
+                    : 'bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)]'
                 }`}
               >
                 {copied ? (

@@ -84,10 +84,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {
           label: '今天的自己',
           data: DIMENSIONS.map((d) => scores[d.key]),
-          backgroundColor: 'rgba(16, 185, 129, 0.22)',
-          borderColor: 'rgba(5, 150, 105, 0.95)',
+          backgroundColor: 'rgba(46, 111, 94, 0.35)',
+          borderColor: '#2E6F5E',
           borderWidth: 2.5,
-          pointBackgroundColor: '#059669',
+          pointBackgroundColor: '#2E6F5E',
           pointBorderColor: '#FFFFFF',
           pointBorderWidth: 2,
           pointRadius: 4.5,
@@ -96,11 +96,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {
           label: '昨日的自己（基準線）',
           data: DIMENSIONS.map((d) => baselineScores[d.key]),
-          backgroundColor: 'rgba(245, 158, 11, 0.08)',
-          borderColor: 'rgba(217, 119, 6, 0.65)',
+          backgroundColor: 'rgba(217, 119, 54, 0.25)',
+          borderColor: '#D97736',
           borderWidth: 2,
           borderDash: [5, 5],
-          pointBackgroundColor: '#D97706',
+          pointBackgroundColor: '#D97736',
           pointBorderColor: '#FFFFFF',
           pointRadius: 3,
         },
@@ -122,13 +122,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             display: false,
           },
           grid: {
-            color: 'rgba(168, 162, 158, 0.22)',
+            color: '#E6E2D8',
           },
           angleLines: {
-            color: 'rgba(168, 162, 158, 0.25)',
+            color: '#E6E2D8',
           },
           pointLabels: {
-            color: '#44403C',
+            color: '#646A73',
             font: {
               family: "'Noto Sans TC', sans-serif",
               size: 12,
@@ -143,7 +143,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           labels: {
             usePointStyle: true,
             padding: 18,
-            color: '#44403C',
+            color: '#646A73',
             font: {
               family: "'Noto Sans TC', sans-serif",
               size: 12,
@@ -171,10 +171,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   return (
     <div className="space-y-6">
       {/* Top RPG Adventurer Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-amber-200/80 bg-gradient-to-br from-[#FFF9ED] via-[#FFFDF9] to-emerald-50/60 p-5 shadow-xs sm:p-6">
+      <section className="relative overflow-hidden rounded-3xl border border-[var(--border-warm)] bg-morning-wash p-5 shadow-xs sm:p-6">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold text-[var(--color-accent)]">
               <Shield className="h-3.5 w-3.5" />
               <span>零班級排名保護啟動中・只跟昨天的自己比</span>
             </div>
@@ -187,24 +187,24 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="rounded-2xl border border-amber-200 bg-white px-4 py-2.5 shadow-xs">
+            <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-4 py-2.5 shadow-xs">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-500">
-                <Flame className="h-4 w-4 text-orange-500" />
+                <Flame className="h-4 w-4 text-[var(--color-warm-amber)]" />
                 <span>今日累積微成長</span>
               </div>
-              <div className="mt-0.5 text-xl font-extrabold text-emerald-700">
+              <div className="mt-0.5 text-xl font-extrabold text-[var(--color-warm-orange)]">
                 +{totalGrowth} <span className="text-xs font-bold text-stone-500">點</span>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-amber-200 bg-white px-4 py-2.5 shadow-xs">
+            <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-4 py-2.5 shadow-xs">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-500">
-                <Award className="h-4 w-4 text-amber-500" />
-                <span>等級 Lv.{level}</span>
+                <Award className="h-4 w-4 text-[var(--color-warm-amber)]" />
+                <span className="text-[var(--color-warm-orange)]">等級 Lv.{level}</span>
               </div>
-              <div className="mt-1 h-2 w-28 overflow-hidden rounded-full bg-amber-100">
+              <div className="mt-1 h-2 w-28 overflow-hidden rounded-full bg-[var(--border-soft)]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-500 transition-all duration-500"
+                  className="h-full rounded-full bg-[var(--color-primary)] transition-all duration-500"
                   style={{ width: `${Math.min(100, Math.round((xp / nextLevelXp) * 100))}%` }}
                 />
               </div>
@@ -217,7 +217,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Micro Tasks + Quick Win Logger */}
         <div className="space-y-6 lg:col-span-6">
-          <div className="rounded-3xl border border-amber-200/80 bg-white p-5 shadow-xs sm:p-6">
+          <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h3 className="text-lg font-extrabold text-stone-800">
@@ -230,7 +230,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <button
                 type="button"
                 onClick={onResetDemo}
-                className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-2.5 py-1.5 text-xs font-semibold text-stone-500 hover:bg-stone-50 hover:text-stone-700 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] cursor-pointer"
                 title="重置今日任務狀態"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -248,15 +248,15 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     onClick={() => onToggleTask(task.id)}
                     className={`group flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition cursor-pointer ${
                       task.completed
-                        ? 'border-emerald-300 bg-emerald-50/60'
-                        : 'border-stone-200/90 bg-[#FFFDF9] hover:border-amber-300 hover:bg-amber-50/40'
+                        ? 'border-[var(--color-primary)]/35 bg-[color-mix(in_srgb,var(--color-primary)_8%,white)]'
+                        : 'border-[var(--border-soft)] bg-[var(--bg-card)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-page)]'
                     }`}
                   >
                     <div className="mt-0.5 shrink-0">
                       {task.completed ? (
-                        <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                        <CheckCircle2 className="h-5 w-5 text-[var(--color-primary)]" />
                       ) : (
-                        <Circle className="h-5 w-5 text-stone-300 group-hover:text-amber-500" />
+                        <Circle className="h-5 w-5 text-[var(--border-soft)] group-hover:text-[var(--color-accent)]" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -264,8 +264,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         <span
                           className={`text-sm font-bold ${
                             task.completed
-                              ? 'text-emerald-950 line-through decoration-emerald-400/70'
-                              : 'text-stone-800'
+                              ? 'text-[var(--color-primary)] line-through decoration-[var(--color-primary)]/50'
+                              : 'text-[var(--text-main)]'
                           }`}
                         >
                           {task.title}
@@ -287,9 +287,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           {/* Custom Micro-Progress Form */}
-          <div className="rounded-3xl border border-amber-200/80 bg-white p-5 shadow-xs sm:p-6">
-            <h3 className="flex items-center gap-2 text-base font-extrabold text-stone-800">
-              <Sparkles className="h-4 w-4 text-amber-500" />
+          <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
+            <h3 className="flex items-center gap-2 text-base font-extrabold text-[var(--text-main)]">
+              <Sparkles className="h-4 w-4 text-[var(--color-accent)]" />
               <span>記下一件「今日小進步」</span>
             </h3>
             <p className="mt-1 text-xs text-stone-500">
@@ -302,7 +302,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 value={customText}
                 onChange={(e) => setCustomText(e.target.value)}
                 placeholder="輸入今天比昨天多前進的一小步..."
-                className="w-full rounded-xl border border-stone-200 bg-[#FFFDF9] px-3.5 py-2.5 text-sm text-stone-800 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                className="w-full rounded-xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-3.5 py-2.5 text-sm text-[var(--text-main)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -316,7 +316,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     id="dim-select"
                     value={customDim}
                     onChange={(e) => setCustomDim(e.target.value as RadarDimensionKey)}
-                    className="rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 outline-none focus:border-emerald-400"
+                    className="rounded-xl border border-[var(--border-soft)] bg-white px-2.5 py-1.5 text-xs font-semibold text-[var(--text-main)] outline-none focus:border-[var(--color-primary)]"
                   >
                     {DIMENSIONS.map((d) => (
                       <option key={d.key} value={d.key}>
@@ -329,7 +329,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <button
                   type="submit"
                   disabled={!customText.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
                   <span>記錄並升級雷達圖</span>
@@ -341,11 +341,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
         {/* Right: Radar Chart + Dimension Breakdown + Logs */}
         <div className="space-y-6 lg:col-span-6">
-          <div className="rounded-3xl border border-amber-200/80 bg-white p-5 shadow-xs sm:p-6">
+          <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="flex items-center gap-2 text-lg font-extrabold text-stone-800">
-                  <TrendingUp className="h-5 w-5 text-emerald-600" />
+                  <TrendingUp className="h-5 w-5 text-[var(--color-primary)]" />
                   <span>個人微進步雷達圖</span>
                 </h3>
                 <p className="text-xs text-stone-500">
@@ -355,7 +355,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <button
                 type="button"
                 onClick={onGoToReport}
-                className="rounded-xl bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900 transition hover:bg-amber-200 cursor-pointer"
+                className="rounded-xl border border-[var(--border-soft)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--text-main)] transition hover:bg-[var(--accent-soft)] cursor-pointer"
               >
                 匯出給爸媽的溫暖週報 →
               </button>
@@ -381,7 +381,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     <div className="mt-1 text-lg font-extrabold text-stone-800">
                       {current}
                     </div>
-                    <div className="text-[11px] font-bold text-emerald-700">
+                    <div className="text-[11px] font-bold text-[var(--color-primary)]">
                       {delta > 0 ? `較昨日 +${delta}` : '維持穩定'}
                     </div>
                   </div>
@@ -391,7 +391,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           {/* Progress Log */}
-          <div className="rounded-3xl border border-amber-200/80 bg-white p-5 shadow-xs sm:p-6">
+          <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
             <h3 className="text-base font-extrabold text-stone-800">
               冒險日誌（你的努力軌跡）
             </h3>
@@ -401,7 +401,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 return (
                   <div
                     key={entry.id}
-                    className="flex items-start justify-between gap-3 rounded-2xl border border-stone-100 bg-[#FFFDF9] px-3.5 py-2.5"
+                    className="flex items-start justify-between gap-3 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-3.5 py-2.5"
                   >
                     <div>
                       <p className="text-xs font-semibold text-stone-700 sm:text-sm">

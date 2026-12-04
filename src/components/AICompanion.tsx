@@ -1,72 +1,82 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AudioLines,
   Bot,
+  Check,
   Heart,
   Lightbulb,
+  Mic,
+  MicOff,
   Pause,
   Play,
   RotateCcw,
   Send,
   Sparkles,
+  UserRound,
+  Volume2,
+  VolumeX,
   Wind,
 } from 'lucide-react';
+import { MENTOR_LIST, MENTORS, DEFAULT_MENTOR_ID, MentorId } from '../data/mentors';
 import { SOCRATIC_PROMPTS, TREEHOLE_PROMPTS } from '../data/initialData';
 import { getCompanionReply } from '../services/aiService';
 import { ChatMessage, CompanionMode } from '../types/village';
+import MentorAvatar, { MentorAnimationState } from './MentorAvatar';
+import MentorSchoolScene from './MentorSchoolScene';
 
 interface AICompanionProps {
   apiKey: string;
   onBoostResilience: (reason: string) => void;
 }
 
-const INITIAL_MESSAGES: Record<CompanionMode, ChatMessage> = {
-  socratic: {
-    id: 'init-socratic',
-    role: 'ai',
-    mode: 'socratic',
-    hintTag: '蘇格拉底引導模式・小光',
-    timestamp: '剛剛',
-    content:
-      '嗨！我是村莊引路人「小光」🧭。國一突然多了好多新名詞和題型，卡關超級正常的！告訴我你正在看哪一科、卡在哪個觀念，我不會直接丟給你冷冰冰的答案，我們一起用比喻一步一步想通它！',
-  },
-  treehole: {
-    id: 'init-treehole',
-    role: 'ai',
-    mode: 'treehole',
-    hintTag: '情緒樹洞守護者・小光',
-    timestamp: '剛剛',
-    content:
-      '歡迎來到溫暖樹洞 🕯️。在這裡不用表現得很堅強，也不用管分數或排名。如果今天小考太多、社團太晚回家好累，或是怕讓爸媽失望，都可以倒在這裡跟小光說。我們也能一起做 2 分鐘深呼吸回血！',
-  },
-};
+type VoiceState = 'idle' | 'listening' | 'speaking';
 
 export const AICompanion: React.FC<AICompanionProps> = ({
   apiKey,
   onBoostResilience,
 }) => {
   const [mode, setMode] = useState<CompanionMode>('socratic');
+  const [mentorId, setMentorId] = useState<MentorId>(DEFAULT_MENTOR_ID);
+  const [isMentorPickerOpen, setIsMentorPickerOpen] = useState(false);
   const [messagesByMode, setMessagesByMode] = useState<
     Record<CompanionMode, ChatMessage[]>
-  >({
-    socratic: [INITIAL_MESSAGES.socratic],
-    treehole: [INITIAL_MESSAGES.treehole],
-  });
+  >({ socratic: [], treehole: [] });
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [voiceState, setVoiceState] = useState<VoiceState>('idle');
+  const [speechEnabled, setSpeechEnabled] = useState(true);
+  const [voiceNotice, setVoiceNotice] = useState('');
+  const [callSeconds, setCallSeconds] = useState(0);
 
-  // 2-minute breathing timer state (120 seconds)
   const [breathingActive, setBreathingActive] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(120);
   const [breathingDone, setBreathingDone] = useState(false);
 
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const mentorIdRef = useRef(mentorId);
 
+  const mentor = MENTORS[mentorId];
   const currentMessages = messagesByMode[mode];
+  const lastAiMessage = [...currentMessages].reverse().find((message) => message.role === 'ai');
   const quickPrompts = mode === 'socratic' ? SOCRATIC_PROMPTS : TREEHOLE_PROMPTS;
+  const speechRecognitionSupported =
+    typeof window !== 'undefined' &&
+    Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const speechSynthesisSupported =
+    typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  mentorIdRef.current = mentorId;
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [currentMessages, isSending]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setCallSeconds((seconds) => seconds + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!breathingActive) return;
@@ -87,7 +97,18 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     return () => window.clearInterval(timer);
   }, [breathingActive, onBoostResilience]);
 
-  // 12-second breathing cycle: 0-4s inhale, 4-6s hold, 6-12s exhale
+  useEffect(
+    () => () => {
+      recognitionRef.current?.stop();
+      window.speechSynthesis?.cancel();
+    },
+    []
+  );
+
+  const callTime = `${String(Math.floor(callSeconds / 60)).padStart(2, '0')}:${String(
+    callSeconds % 60
+  ).padStart(2, '0')}`;
+
   const elapsed = 120 - secondsLeft;
   const cycleSec = elapsed % 12;
   const breathPhase =
@@ -98,20 +119,200 @@ export const AICompanion: React.FC<AICompanionProps> = ({
         : cycleSec < 6
           ? '輕輕停住… (2秒)'
           : '溫柔吐氣… (6秒)';
-
   const breathScale =
     !breathingActive && secondsLeft === 120
       ? 'scale-95'
-      : cycleSec < 4
+      : cycleSec < 6
         ? 'scale-115'
-        : cycleSec < 6
-          ? 'scale-115'
-          : 'scale-90';
+        : 'scale-90';
 
   const formatTimer = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m}:${s.toString().padStart(2, '0')}`;
+    const minutes = Math.floor(sec / 60);
+    const remainder = sec % 60;
+    return `${minutes}:${remainder.toString().padStart(2, '0')}`;
+  };
+
+  const speakText = (text: string, speakerId = mentorId) => {
+    if (!speechSynthesisSupported) {
+      setVoiceNotice('此瀏覽器無法朗讀語音，仍可使用文字對話。');
+      return;
+    }
+
+    const speaker = MENTORS[speakerId];
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'zh-TW';
+    utterance.pitch = speaker.pitch;
+    utterance.rate = speaker.rate;
+    const voice = window.speechSynthesis
+      .getVoices()
+      .find((candidate) => candidate.lang.toLowerCase() === 'zh-tw');
+    if (voice) utterance.voice = voice;
+
+    utterance.onstart = () => setVoiceState('speaking');
+    utterance.onend = () => setVoiceState('idle');
+    utterance.onerror = () => {
+      setVoiceState('idle');
+      setVoiceNotice('語音朗讀暫時無法播放，回覆仍保留在文字紀錄中。');
+    };
+
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      setVoiceState('idle');
+      setVoiceNotice('語音朗讀暫時無法播放，請稍後再試。');
+      console.error('Unable to start speech synthesis:', error);
+    }
+  };
+
+  const handleSend = async (textOverride?: string) => {
+    const text = (textOverride ?? input).trim();
+    if (!text || isSending) return;
+
+    const targetMode = mode;
+    const targetMentorId = mentorId;
+    const userMessage: ChatMessage = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      mode: targetMode,
+      content: text,
+      timestamp: new Date().toLocaleTimeString('zh-TW', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    };
+
+    setMessagesByMode((prev) => ({
+      ...prev,
+      [targetMode]: [...prev[targetMode], userMessage],
+    }));
+    setInput('');
+    setIsSending(true);
+    setVoiceNotice('');
+
+    try {
+      const reply = await getCompanionReply(
+        targetMode,
+        text,
+        messagesByMode[targetMode],
+        apiKey,
+        targetMentorId
+      );
+      const aiMessage: ChatMessage = {
+        id: `ai-${Date.now()}`,
+        role: 'ai',
+        mode: targetMode,
+        content: reply.content,
+        hintTag: reply.hintTag,
+        timestamp: new Date().toLocaleTimeString('zh-TW', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      };
+
+      setMessagesByMode((prev) => ({
+        ...prev,
+        [targetMode]: [...prev[targetMode], aiMessage],
+      }));
+      if (speechEnabled && mentorIdRef.current === targetMentorId) {
+        speakText(reply.content, targetMentorId);
+      }
+    } catch (error) {
+      console.error('Unable to get a companion reply:', error);
+      setVoiceNotice('學長姐暫時沒有回應成功，請再送出一次或改用文字對話。');
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleStartListening = () => {
+    const Recognition =
+      typeof window !== 'undefined'
+        ? window.SpeechRecognition || window.webkitSpeechRecognition
+        : undefined;
+    if (!Recognition) {
+      setVoiceNotice('目前瀏覽器不支援語音辨識，已為你準備下方文字輸入框。');
+      inputRef.current?.focus();
+      return;
+    }
+
+    if (voiceState === 'listening') {
+      recognitionRef.current?.stop();
+      setVoiceState('idle');
+      return;
+    }
+
+    window.speechSynthesis?.cancel();
+    const recognition = new Recognition();
+    recognition.lang = 'zh-TW';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.onstart = () => {
+      setVoiceState('listening');
+      setVoiceNotice('正在聆聽，說完後會自動送出。');
+    };
+    recognition.onresult = (event) => {
+      let finalTranscript = '';
+      let interimTranscript = '';
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const result = event.results[index];
+        const transcript = result[0]?.transcript ?? '';
+        if (result.isFinal) finalTranscript += transcript;
+        else interimTranscript += transcript;
+      }
+
+      if (interimTranscript) setInput(interimTranscript);
+      if (finalTranscript.trim()) {
+        const transcript = finalTranscript.trim();
+        setInput(transcript);
+        void handleSend(transcript);
+      }
+    };
+    recognition.onerror = (event) => {
+      setVoiceState('idle');
+      setVoiceNotice(
+        event.error === 'not-allowed'
+          ? '麥克風權限尚未開啟，請允許此網站使用麥克風，或改用文字輸入。'
+          : '沒有收到清楚的語音，請再試一次或改用文字輸入。'
+      );
+    };
+    recognition.onend = () => {
+      setVoiceState((current) => (current === 'listening' ? 'idle' : current));
+      recognitionRef.current = null;
+    };
+
+    recognitionRef.current = recognition;
+    setVoiceNotice('');
+    try {
+      recognition.start();
+    } catch (error) {
+      recognitionRef.current = null;
+      setVoiceState('idle');
+      setVoiceNotice('無法啟動麥克風，請稍後再試或改用文字輸入。');
+      console.error('Unable to start speech recognition:', error);
+    }
+  };
+
+  const handleSelectMentor = (nextMentorId: MentorId) => {
+    recognitionRef.current?.stop();
+    window.speechSynthesis?.cancel();
+    setVoiceState('idle');
+    setMentorId(nextMentorId);
+    setIsMentorPickerOpen(false);
+    setVoiceNotice('');
+  };
+
+  const handleToggleSpeech = () => {
+    setSpeechEnabled((enabled) => {
+      const nextEnabled = !enabled;
+      if (!nextEnabled) {
+        window.speechSynthesis?.cancel();
+        setVoiceState('idle');
+      } else {
+        setVoiceNotice('已開啟回覆朗讀；新回覆會以學長姐的語音設定播放。');
+      }
+      return nextEnabled;
+    });
   };
 
   const handleResetBreathing = () => {
@@ -120,244 +321,306 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     setBreathingDone(false);
   };
 
-  const handleSend = async (textOverride?: string) => {
-    const text = (textOverride ?? input).trim();
-    if (!text || isSending) return;
-
-    const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      mode,
-      content: text,
-      timestamp: new Date().toLocaleTimeString('zh-TW', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    };
-
-    const targetMode = mode;
-    setMessagesByMode((prev) => ({
-      ...prev,
-      [targetMode]: [...prev[targetMode], userMsg],
-    }));
-    if (!textOverride) setInput('');
-    setIsSending(true);
-
-    const reply = await getCompanionReply(
-      targetMode,
-      text,
-      messagesByMode[targetMode],
-      apiKey
-    );
-
-    const aiMsg: ChatMessage = {
-      id: `ai-${Date.now()}`,
-      role: 'ai',
-      mode: targetMode,
-      content: reply.content,
-      hintTag: reply.hintTag,
-      timestamp: new Date().toLocaleTimeString('zh-TW', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    };
-
-    setMessagesByMode((prev) => ({
-      ...prev,
-      [targetMode]: [...prev[targetMode], aiMsg],
-    }));
-    setIsSending(false);
-  };
+  const avatarState: MentorAnimationState =
+    voiceState === 'listening'
+      ? 'listening'
+      : voiceState === 'speaking'
+        ? 'speaking'
+        : 'idle';
+  const latestReply = lastAiMessage?.content ?? mentor.introduction;
+  const userListening = voiceState === 'listening';
 
   return (
     <div className="space-y-6">
-      {/* Mode Switcher */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-amber-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:p-5">
+      <section className="flex flex-col justify-between gap-4 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-warm-soft)] p-4 shadow-xs sm:flex-row sm:items-center sm:p-5">
         <div>
-          <h2 className="text-lg font-extrabold text-stone-800">
-            AI 蘇格拉底陪練 & 壓力樹洞
+          <h2 className="text-lg font-extrabold text-[var(--text-main)]">
+            學長姐視訊談心室
           </h2>
-          <p className="text-xs text-stone-500">
-            {mode === 'socratic'
-              ? '卡關救星：用引導提問幫你真正搞懂觀念，不直接給冷冰冰的答案'
-              : '情緒樹洞：接住 55% 高壓疲憊情緒，搭配 2 分鐘呼吸減壓引導'}
+          <p className="text-xs text-[var(--text-muted)]">
+            課業卡關、心情煩惱或時間排不開，都能用說的或打字聊聊。
           </p>
         </div>
-
-        <div className="inline-flex rounded-2xl border border-stone-200 bg-[#FDF8F0] p-1">
+        <div className="inline-flex rounded-2xl border border-[var(--border-soft)] bg-white p-1">
           <button
             type="button"
             onClick={() => setMode('socratic')}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer sm:text-sm ${
+            aria-pressed={mode === 'socratic'}
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
               mode === 'socratic'
-                ? 'bg-teal-600 text-white shadow-xs'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-[var(--color-primary)] text-white shadow-xs'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
             }`}
           >
             <Lightbulb className="h-4 w-4" />
-            <span>卡關救星模式</span>
+            <span>課業陪練</span>
           </button>
           <button
             type="button"
             onClick={() => setMode('treehole')}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer sm:text-sm ${
+            aria-pressed={mode === 'treehole'}
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
               mode === 'treehole'
-                ? 'bg-rose-500 text-white shadow-xs'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-[var(--color-primary)] text-white shadow-xs'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
             }`}
           >
             <Heart className="h-4 w-4" />
-            <span>情緒樹洞模式</span>
+            <span>情緒樹洞</span>
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Main Chat + Breathing Guide Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Chat Panel */}
-        <div className="flex flex-col overflow-hidden rounded-3xl border border-amber-200/80 bg-white shadow-xs lg:col-span-8">
-          {/* Quick Prompt Chips */}
-          <div className="border-b border-stone-100 bg-[#FFFDF9] px-4 py-3">
-            <div className="text-[11px] font-bold text-stone-500">
-              不知道怎麼開口？點一個常見情境試試看：
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <section className="space-y-4 xl:col-span-8">
+          <div className={`mentor-stage mentor-stage-${mentor.scene} relative aspect-[4/3] overflow-hidden rounded-3xl border border-[var(--border-warm)] shadow-xs sm:aspect-video`}>
+            <MentorSchoolScene scene={mentor.scene} />
+
+            <div className="absolute left-3 right-3 top-3 z-20 flex items-start justify-between gap-2 sm:left-5 sm:right-5 sm:top-5">
+              <div className="flex min-w-0 items-center gap-2 rounded-xl border border-white/70 bg-white/90 px-3 py-2 text-xs font-bold text-[var(--text-main)] shadow-xs sm:text-sm">
+                <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[var(--color-primary)]" />
+                <span className="truncate">連線中｜與 {mentor.name} 視訊談心</span>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <div className="rounded-xl bg-[#23272A]/75 px-3 py-2 font-mono text-xs font-semibold text-white sm:text-sm">
+                  {callTime}
+                </div>
+                <div className="flex items-center gap-1 rounded-lg border border-white/60 bg-white/85 px-1.5 py-1 text-[8px] font-bold text-[var(--text-warm)] shadow-xs sm:gap-1.5 sm:px-2 sm:text-[9px]">
+                  <span className="mentor-signal"><span /><span /><span /></span>
+                  HD 1080p・暖光模式
+                </div>
+              </div>
             </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {quickPrompts.map((p) => (
+
+            <div className="absolute inset-0 z-10 flex items-center justify-center pt-10 sm:pt-12">
+              <div className="h-[82%] max-h-80 w-[48%] max-w-80">
+                <MentorAvatar mentorId={mentorId} state={avatarState} />
+              </div>
+            </div>
+
+            <div className="absolute bottom-3 left-3 z-20 max-w-[62%] rounded-2xl border border-white/70 bg-white/90 p-3 shadow-xs sm:bottom-5 sm:left-5 sm:max-w-[55%] sm:p-4">
+              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-primary)]">
+                {voiceState === 'speaking' ? (
+                  <AudioLines className="h-3.5 w-3.5 animate-pulse" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--color-warm-amber)]" />
+                )}
+                <span>
+                  {isSending ? `${mentor.name}正在想一想…` : `${mentor.name}・${mentor.specialty}`}
+                </span>
+              </div>
+              <p className="line-clamp-3 text-xs leading-relaxed text-[var(--text-warm)] sm:text-sm">
+                {latestReply}
+              </p>
+            </div>
+
+            <div className="absolute bottom-3 right-3 z-20 w-28 rounded-2xl border-2 border-white/90 bg-[var(--bg-warm-soft)] p-2 shadow-md sm:bottom-5 sm:right-5 sm:w-36">
+              <div className="flex h-14 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--color-primary)_9%,white)] sm:h-20">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[var(--color-primary)] shadow-xs sm:h-12 sm:w-12">
+                  <UserRound className="h-6 w-6" />
+                </div>
+              </div>
+              <div className="mt-1.5 flex items-center gap-1 text-[10px] font-bold text-[var(--text-main)] sm:text-xs">
+                {userListening ? (
+                  <Mic className="h-3 w-3 text-[var(--color-primary)]" />
+                ) : (
+                  <MicOff className="h-3 w-3 text-[var(--text-muted)]" />
+                )}
+                <span className="truncate">國一新手冒險者</span>
+              </div>
+              <div className="text-[9px] text-[var(--text-muted)] sm:text-[10px]">
+                {userListening ? '麥克風收音中' : '麥克風待機'}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2 rounded-3xl border border-[var(--border-soft)] bg-white p-3 shadow-xs sm:gap-3 sm:p-4">
+            <button
+              type="button"
+              onClick={handleStartListening}
+              aria-pressed={userListening}
+              className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-extrabold text-white shadow-xs transition sm:min-w-48 ${
+                userListening
+                  ? 'bg-[var(--color-warm-orange)] hover:bg-[var(--color-warm-orange-hover)]'
+                  : 'bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)]'
+              }`}
+            >
+              {userListening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+              <span>{userListening ? '停止收音' : '點擊開始說話'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsMentorPickerOpen((open) => !open)}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-warm-soft)] px-4 py-3 text-xs font-bold text-[var(--text-main)] hover:bg-[var(--bg-peach-soft)] sm:text-sm"
+            >
+              <UserRound className="h-4 w-4 text-[var(--color-warm-orange)]" />
+              <span>切換學長姐</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleSpeech}
+              aria-pressed={speechEnabled}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--border-soft)] bg-white px-4 py-3 text-xs font-bold text-[var(--text-main)] hover:bg-[var(--bg-page)] sm:text-sm"
+            >
+              {speechEnabled ? <Volume2 className="h-4 w-4 text-[var(--color-primary)]" /> : <VolumeX className="h-4 w-4 text-[var(--text-muted)]" />}
+              <span>{speechEnabled ? '朗讀開啟' : '朗讀靜音'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => lastAiMessage && speakText(lastAiMessage.content)}
+              disabled={!lastAiMessage || !speechSynthesisSupported}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--border-soft)] bg-white px-4 py-3 text-xs font-bold text-[var(--text-main)] hover:bg-[var(--bg-page)] disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
+            >
+              <RotateCcw className="h-4 w-4 text-[var(--color-warm-orange)]" />
+              <span>重聽回覆</span>
+            </button>
+          </div>
+
+          {isMentorPickerOpen && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="選擇學長姐">
+              {MENTOR_LIST.map((candidate) => (
                 <button
-                  key={p}
+                  key={candidate.id}
                   type="button"
-                  onClick={() => handleSend(p)}
-                  disabled={isSending}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer ${
-                    mode === 'socratic'
-                      ? 'border-teal-200 bg-teal-50/70 text-teal-800 hover:bg-teal-100'
-                      : 'border-rose-200 bg-rose-50/70 text-rose-800 hover:bg-rose-100'
+                  onClick={() => handleSelectMentor(candidate.id)}
+                  aria-pressed={mentorId === candidate.id}
+                  className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition ${
+                    mentorId === candidate.id
+                      ? 'border-[var(--color-primary)] bg-[color-mix(in_srgb,var(--color-primary)_8%,white)]'
+                      : 'border-[var(--border-warm)] bg-[var(--bg-warm-soft)] hover:bg-[var(--bg-peach-soft)]'
                   }`}
                 >
-                  {p}
+                  <div className="h-16 w-16 shrink-0">
+                    <MentorAvatar mentorId={candidate.id} state="idle" />
+                  </div>
+                  <span>
+                    <span className="block text-sm font-extrabold text-[var(--text-main)]">
+                      {candidate.role}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-[var(--text-muted)]">
+                      {candidate.specialty}
+                    </span>
+                  </span>
+                  {mentorId === candidate.id && (
+                    <Check className="ml-auto h-4 w-4 shrink-0 text-[var(--color-primary)]" />
+                  )}
                 </button>
               ))}
             </div>
-          </div>
+          )}
 
-          {/* Chat Messages */}
-          <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5" style={{ maxHeight: '430px', minHeight: '340px' }}>
-            {currentMessages.map((msg) => {
-              const isAI = msg.role === 'ai';
-              return (
-                <div
-                  key={msg.id}
-                  className={`flex items-start gap-2.5 ${
-                    isAI ? 'justify-start' : 'justify-end'
-                  }`}
-                >
-                  {isAI && (
-                    <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white ${
-                        mode === 'socratic' ? 'bg-teal-600' : 'bg-rose-500'
-                      }`}
-                    >
-                      <Bot className="h-4 w-4" />
-                    </div>
-                  )}
-
-                  <div
-                    className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-line ${
-                      isAI
-                        ? 'border border-stone-200/80 bg-[#FFFDF9] text-stone-800'
-                        : 'bg-stone-800 text-amber-50'
-                    }`}
-                  >
-                    {isAI && msg.hintTag && (
-                      <div className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-amber-100/80 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
-                        <Sparkles className="h-3 w-3" />
-                        <span>{msg.hintTag}</span>
-                      </div>
-                    )}
-                    <div>{msg.content}</div>
-                    <div
-                      className={`mt-1.5 text-[10px] ${
-                        isAI ? 'text-stone-400' : 'text-stone-300'
-                      }`}
-                    >
-                      {msg.timestamp}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-
-            {isSending && (
-              <div className="flex items-center gap-2 text-xs font-semibold text-stone-400">
-                <Bot className="h-4 w-4 animate-bounce" />
-                <span>小光正在溫柔思考回應中…</span>
-              </div>
-            )}
-            <div ref={chatEndRef} />
-          </div>
-
-          {/* Input Bar */}
           <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSend();
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleSend();
             }}
-            className="flex items-center gap-2 border-t border-stone-100 bg-[#FFFDF9] p-3 sm:p-4"
+            className="flex gap-2 rounded-3xl border border-[var(--border-soft)] bg-white p-3 shadow-xs sm:p-4"
           >
             <input
+              ref={inputRef}
               type="text"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(event) => setInput(event.target.value)}
               placeholder={
-                mode === 'socratic'
-                  ? '輸入讓你卡關的科目或題目觀念...'
-                  : '把今天覺得好累、好焦慮的事告訴樹洞...'
+                speechRecognitionSupported
+                  ? '也可以在這裡打字，安靜地和學長姐聊聊…'
+                  : '瀏覽器不支援語音辨識，請在這裡輸入訊息…'
               }
-              className="flex-1 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-sm text-stone-800 outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
+              className="min-w-0 flex-1 rounded-xl border border-[var(--border-soft)] bg-[var(--bg-page)] px-3.5 py-2.5 text-sm text-[var(--text-main)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15"
             />
             <button
               type="submit"
               disabled={!input.trim() || isSending}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-xs transition disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer sm:text-sm ${
-                mode === 'socratic'
-                  ? 'bg-teal-600 hover:bg-teal-700'
-                  : 'bg-rose-500 hover:bg-rose-600'
-              }`}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
             >
               <Send className="h-4 w-4" />
-              <span className="hidden sm:inline">送出</span>
+              <span className="hidden sm:inline">傳送</span>
             </button>
           </form>
-        </div>
 
-        {/* Side Widget: 2-Minute Breathing Guide */}
-        <div className="rounded-3xl border border-rose-200/80 bg-gradient-to-b from-[#FFF8F6] to-[#FFFDF9] p-5 shadow-xs lg:col-span-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-100 text-rose-600">
-                <Wind className="h-5 w-5" />
+          {voiceNotice && (
+            <p role="status" className="rounded-xl bg-[var(--bg-warm-soft)] px-3 py-2 text-xs text-[var(--text-warm)]">
+              {voiceNotice}
+            </p>
+          )}
+          {(!speechRecognitionSupported || !speechSynthesisSupported) && (
+            <p className="text-xs text-[var(--text-muted)]">
+              瀏覽器語音功能可能不完整；文字輸入與回覆紀錄仍可正常使用。
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            {quickPrompts.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => void handleSend(prompt)}
+                disabled={isSending}
+                className="rounded-full border border-[var(--border-warm)] bg-[var(--bg-warm-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--text-warm)] transition hover:bg-[var(--bg-peach-soft)] disabled:opacity-50"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+
+          <div className="max-h-64 space-y-3 overflow-y-auto rounded-3xl border border-[var(--border-soft)] bg-white p-4">
+            <h3 className="text-sm font-extrabold text-[var(--text-main)]">談心紀錄</h3>
+            {currentMessages.length === 0 && (
+              <p className="text-xs text-[var(--text-muted)]">
+                {mentor.name}已在線上。選一個話題、按住／點擊麥克風，或直接打字開始。
+              </p>
+            )}
+            {currentMessages.map((message) => (
+              <div
+                key={message.id}
+                className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line ${
+                  message.role === 'ai'
+                    ? 'border border-dashed border-[var(--border-warm)] bg-[var(--bg-peach-soft)] text-[var(--text-warm)]'
+                    : 'ml-auto bg-[var(--color-primary)] text-white'
+                }`}
+              >
+                {message.role === 'ai' && message.hintTag && (
+                  <div className="mb-1 text-[10px] font-bold text-[var(--color-primary)]">
+                    {message.hintTag}
+                  </div>
+                )}
+                {message.content}
+                <div className={`mt-1 text-[10px] ${message.role === 'ai' ? 'text-[var(--text-muted)]' : 'text-white/75'}`}>
+                  {message.timestamp}
+                </div>
               </div>
-              <div>
-                <h3 className="text-base font-extrabold text-stone-800">
-                  2 分鐘呼吸減壓引導
-                </h3>
-                <p className="text-[11px] text-stone-500">
-                  4-2-6 節奏幫大腦關掉考試警報
-                </p>
+            ))}
+            {isSending && (
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]">
+                <Bot className="h-4 w-4 animate-bounce" />
+                <span>{mentor.name}正在整理回覆…</span>
               </div>
+            )}
+            <div ref={chatEndRef} />
+          </div>
+        </section>
+
+        <aside className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-warm-soft)] p-5 shadow-xs xl:col-span-4">
+          <div className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--bg-peach-soft)] text-[var(--color-warm-orange)]">
+              <Wind className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-[var(--text-main)]">2 分鐘呼吸減壓引導</h3>
+              <p className="text-[11px] text-[var(--text-muted)]">4-2-6 節奏，讓大腦慢慢放鬆</p>
             </div>
           </div>
 
-          <div className="my-7 flex flex-col items-center justify-center">
+          <div className="my-7 flex justify-center">
             <div className="relative flex h-44 w-44 items-center justify-center">
               <div
-                className={`absolute inset-0 rounded-full bg-gradient-to-br from-rose-200/70 via-amber-100/70 to-teal-100/70 transition-transform duration-1000 ease-in-out ${breathScale}`}
+                className={`absolute inset-0 rounded-full border border-[var(--color-warm-amber)]/35 bg-[var(--bg-peach-soft)] shadow-[0_0_30px_rgba(230,161,69,0.28)] transition-transform duration-1000 ease-in-out ${breathScale}`}
               />
               <div className="relative z-10 flex h-32 w-32 flex-col items-center justify-center rounded-full border border-white/80 bg-white/90 shadow-sm">
-                <span className="text-2xl font-extrabold tracking-tight text-stone-800">
+                <span className="text-2xl font-extrabold tracking-tight text-[var(--text-main)]">
                   {formatTimer(secondsLeft)}
                 </span>
-                <span className="mt-1 px-2 text-center text-xs font-bold text-rose-600">
+                <span className="mt-1 px-2 text-center text-xs font-bold text-[var(--text-warm)]">
                   {breathingDone ? '完成減壓！' : breathPhase}
                 </span>
               </div>
@@ -365,11 +628,11 @@ export const AICompanion: React.FC<AICompanionProps> = ({
           </div>
 
           {breathingDone ? (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-center text-xs font-bold text-emerald-800">
+            <div className="rounded-2xl border border-dashed border-[var(--border-warm)] bg-[var(--bg-peach-soft)] p-3 text-center text-xs font-bold text-[var(--text-warm)]">
               ✨ 已經接住自己 2 分鐘了！「情緒韌性」雷達圖已自動 +3 分！
             </div>
           ) : (
-            <p className="text-center text-xs leading-relaxed text-stone-500">
+            <p className="text-center text-xs leading-relaxed text-[var(--text-muted)]">
               覺得心慌或書看不進去時，先跟著光圈呼吸 2 分鐘，完成後會幫「情緒韌性」補血！
             </p>
           )}
@@ -377,9 +640,9 @@ export const AICompanion: React.FC<AICompanionProps> = ({
           <div className="mt-4 flex items-center justify-center gap-2">
             <button
               type="button"
-              onClick={() => setBreathingActive((prev) => !prev)}
+              onClick={() => setBreathingActive((previous) => !previous)}
               disabled={secondsLeft === 0}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-rose-600 disabled:opacity-40 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--color-primary-hover)] disabled:opacity-40"
             >
               {breathingActive ? (
                 <>
@@ -389,21 +652,20 @@ export const AICompanion: React.FC<AICompanionProps> = ({
               ) : (
                 <>
                   <Play className="h-4 w-4" />
-                  <span>{secondsLeft < 120 ? '繼續呼吸' : '開始 2 分鐘深呼吸'}</span>
+                  <span>{secondsLeft < 120 ? '繼續呼吸' : '開始深呼吸'}</span>
                 </>
               )}
             </button>
-
             <button
               type="button"
               onClick={handleResetBreathing}
-              className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-soft)] bg-white px-3 py-2 text-xs font-bold text-[var(--text-main)] hover:bg-[var(--bg-page)]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>重置</span>
             </button>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );

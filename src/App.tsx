@@ -162,7 +162,7 @@ export function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FDF8F0] text-stone-800 flex flex-col">
+    <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] flex flex-col">
       <Navbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -210,7 +210,7 @@ export function App() {
         {activeTab === 'dynamics' && <SystemDynamics />}
       </main>
 
-      <footer className="border-t border-amber-200/60 bg-[#FFFDF9] py-4 text-center text-xs text-stone-500">
+      <footer className="border-t border-[var(--border-soft)] bg-[var(--bg-card)] py-4 text-center text-xs text-[var(--text-muted)]">
         國中新手村：AI 個人微進步雷達圖 × 溫暖週報 ｜ 陪伴國一新生用「微進步」取代分數焦慮
       </footer>
 
