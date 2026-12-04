@@ -74,6 +74,28 @@
   animation: mentor-breathe 4.15s ease-in-out infinite;
 }
 
+[data-avatar="scholar"] {
+  position: relative;
+  transition: transform 0.35s ease, filter 0.35s ease;
+  transform-origin: center bottom;
+}
+
+[data-avatar="scholar"][data-state="idle"] {
+  animation: scholar-breathe 3.6s ease-in-out infinite;
+}
+
+[data-avatar="scholar"][data-state="thinking"] {
+  animation: scholar-think 2.2s ease-in-out infinite;
+}
+
+[data-avatar="scholar"][data-state="speaking"] {
+  animation: scholar-talk 0.65s ease-in-out infinite;
+}
+
+[data-avatar="scholar"][data-emotion="encourage"][data-state="speaking"] {
+  filter: brightness(1.03) saturate(1.08);
+}
+
 .mentor-avatar svg {
   position: relative;
   z-index: 1;
@@ -137,6 +159,10 @@
   border-radius: 50%;
   content: "";
   animation: mentor-halo 1.5s ease-out infinite;
+}
+
+.mentor-avatar-speaking[data-emotion="comfort"]::before {
+  border-color: rgba(230, 161, 69, 0.4);
 }
 
 .mentor-speaking-mouth {
@@ -281,6 +307,22 @@
 @keyframes mentor-wave {
   from { height: 8px; }
   to { height: 27px; }
+}
+
+@keyframes scholar-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.012); }
+}
+
+@keyframes scholar-think {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-2px) rotate(-2.5deg); }
+}
+
+@keyframes scholar-talk {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  25% { transform: translateY(-3px) rotate(1.6deg) scale(1.018); }
+  75% { transform: translateY(1px) rotate(-1.4deg) scale(1.008); }
 }
 
 @keyframes gentle-float {

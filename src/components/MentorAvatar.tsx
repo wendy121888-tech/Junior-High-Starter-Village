@@ -1,14 +1,20 @@
 import React from 'react';
 import { MENTORS, MentorId } from '../data/mentors';
 
-export type MentorAnimationState = 'idle' | 'listening' | 'speaking';
+export type MentorAnimationState = 'idle' | 'listening' | 'thinking' | 'speaking';
+export type MentorEmotion = 'encourage' | 'comfort';
 
 interface MentorAvatarProps {
   mentorId: MentorId;
   state: MentorAnimationState;
+  emotion?: MentorEmotion;
 }
 
-const MentorAvatar: React.FC<MentorAvatarProps> = ({ mentorId, state }) => {
+const MentorAvatar: React.FC<MentorAvatarProps> = ({
+  mentorId,
+  state,
+  emotion = 'encourage',
+}) => {
   const isQing = mentorId === 'qing';
   const isZhe = mentorId === 'zhe';
   const isMili = mentorId === 'mili';
@@ -28,6 +34,9 @@ const MentorAvatar: React.FC<MentorAvatarProps> = ({ mentorId, state }) => {
   return (
     <div
       className={`mentor-avatar mentor-artstyle-webtoon mentor-avatar-${state} mentor-avatar-${mentorId}`}
+      data-avatar="scholar"
+      data-state={state}
+      data-emotion={emotion}
       aria-hidden="true"
     >
       {photoUrl ? (

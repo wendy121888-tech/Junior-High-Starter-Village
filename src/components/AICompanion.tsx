@@ -21,7 +21,7 @@ import { MENTOR_LIST, MENTORS, DEFAULT_MENTOR_ID, MentorId } from '../data/mento
 import { SOCRATIC_PROMPTS, TREEHOLE_PROMPTS } from '../data/initialData';
 import { getCompanionReply } from '../services/aiService';
 import { ChatMessage, CompanionMode } from '../types/village';
-import MentorAvatar, { MentorAnimationState } from './MentorAvatar';
+import MentorAvatar, { MentorAnimationState, MentorEmotion } from './MentorAvatar';
 import MentorSchoolScene from './MentorSchoolScene';
 
 interface AICompanionProps {
@@ -44,6 +44,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [voiceState, setVoiceState] = useState<VoiceState>('idle');
+  const [avatarEmotion, setAvatarEmotion] = useState<MentorEmotion>('encourage');
   const [speechEnabled, setSpeechEnabled] = useState(true);
   const [voiceNotice, setVoiceNotice] = useState('');
   const [callSeconds, setCallSeconds] = useState(0);
@@ -56,6 +57,10 @@ export const AICompanion: React.FC<AICompanionProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const mentorIdRef = useRef(mentorId);
+  const fallbackTimerRef = useRef<number | null>(null);
+  const speechStartTimerRef = useRef<number | null>(null);
+  const speechRequestRef = useRef(0);
+  const visualFallbackRequestRef = useRef<number | null>(null);
 
   const mentor = MENTORS[mentorId];
   const currentMessages = messagesByMode[mode];
@@ -68,6 +73,17 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   mentorIdRef.current = mentorId;
+
+  const clearSpeechTimers = () => {
+    if (fallbackTimerRef.current !== null) {
+      window.clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+    if (speechStartTimerRef.current !== null) {
+      window.clearTimeout(speechStartTimerRef.current);
+      speechStartTimerRef.current = null;
+    }
+  };
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -100,6 +116,8 @@ export const AICompanion: React.FC<AICompanionProps> = ({
   useEffect(
     () => () => {
       recognitionRef.current?.stop();
+      speechRequestRef.current += 1;
+      clearSpeechTimers();
       window.speechSynthesis?.cancel();
     },
     []
@@ -132,36 +150,104 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     return `${minutes}:${remainder.toString().padStart(2, '0')}`;
   };
 
-  const speakText = (text: string, speakerId = mentorId) => {
+  const stopSpeaking = () => {
+    speechRequestRef.current += 1;
+    visualFallbackRequestRef.current = null;
+    clearSpeechTimers();
+    window.speechSynthesis?.cancel();
+    setVoiceState((current) => (current === 'speaking' ? 'idle' : current));
+  };
+
+  const speakText = (
+    text: string,
+    speakerId = mentorId,
+    emotion: MentorEmotion = 'encourage'
+  ) => {
+    stopSpeaking();
+    const speaker = MENTORS[speakerId];
+    const requestId = speechRequestRef.current;
+    const cleanText = text
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    setAvatarEmotion(emotion);
+    setVoiceNotice('');
+
+    if (!cleanText) return;
+
+    const startVisualFallback = () => {
+      if (speechRequestRef.current !== requestId) return;
+      clearSpeechTimers();
+      visualFallbackRequestRef.current = requestId;
+      setVoiceNotice('目前以視覺動作回饋呈現（裝置語音未啟用）');
+      setVoiceState('speaking');
+      fallbackTimerRef.current = window.setTimeout(() => {
+        if (speechRequestRef.current !== requestId) return;
+        fallbackTimerRef.current = null;
+        visualFallbackRequestRef.current = null;
+        setVoiceState('idle');
+      }, Math.min(Math.max(cleanText.length * 150, 1800), 12000));
+    };
+
     if (!speechSynthesisSupported) {
-      setVoiceNotice('此瀏覽器無法朗讀語音，仍可使用文字對話。');
+      setVoiceNotice('此瀏覽器無法朗讀語音，將以視覺動作回饋呈現。');
+      startVisualFallback();
       return;
     }
 
-    const speaker = MENTORS[speakerId];
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
+    const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = 'zh-TW';
     utterance.pitch = speaker.pitch;
     utterance.rate = speaker.rate;
-    const voice = window.speechSynthesis
-      .getVoices()
-      .find((candidate) => candidate.lang.toLowerCase() === 'zh-tw');
+    const voices = window.speechSynthesis.getVoices();
+    const voice =
+      voices.find((candidate) => candidate.lang.toLowerCase().includes('zh-tw')) ??
+      voices.find((candidate) => candidate.lang.toLowerCase().startsWith('zh'));
     if (voice) utterance.voice = voice;
 
-    utterance.onstart = () => setVoiceState('speaking');
-    utterance.onend = () => setVoiceState('idle');
-    utterance.onerror = () => {
+    utterance.onstart = () => {
+      if (speechRequestRef.current !== requestId) return;
+      clearSpeechTimers();
+      visualFallbackRequestRef.current = null;
+      setVoiceNotice('');
+      setVoiceState('speaking');
+    };
+    utterance.onend = () => {
+      if (
+        speechRequestRef.current !== requestId ||
+        visualFallbackRequestRef.current === requestId
+      ) {
+        return;
+      }
+      clearSpeechTimers();
       setVoiceState('idle');
-      setVoiceNotice('語音朗讀暫時無法播放，回覆仍保留在文字紀錄中。');
+    };
+    utterance.onerror = (event) => {
+      if (
+        speechRequestRef.current !== requestId ||
+        event.error === 'canceled' ||
+        event.error === 'interrupted'
+      ) {
+        return;
+      }
+      startVisualFallback();
     };
 
     try {
       window.speechSynthesis.speak(utterance);
+      speechStartTimerRef.current = window.setTimeout(() => {
+        if (
+          speechRequestRef.current === requestId &&
+          !window.speechSynthesis.speaking &&
+          !window.speechSynthesis.pending
+        ) {
+          startVisualFallback();
+        }
+      }, 400);
     } catch (error) {
-      setVoiceState('idle');
-      setVoiceNotice('語音朗讀暫時無法播放，請稍後再試。');
       console.error('Unable to start speech synthesis:', error);
+      setVoiceNotice('語音朗讀暫時無法播放，改以視覺動作回饋呈現。');
+      startVisualFallback();
     }
   };
 
@@ -215,7 +301,11 @@ export const AICompanion: React.FC<AICompanionProps> = ({
         [targetMode]: [...prev[targetMode], aiMessage],
       }));
       if (speechEnabled && mentorIdRef.current === targetMentorId) {
-        speakText(reply.content, targetMentorId);
+        speakText(
+          reply.content,
+          targetMentorId,
+          targetMode === 'treehole' ? 'comfort' : 'encourage'
+        );
       }
     } catch (error) {
       console.error('Unable to get a companion reply:', error);
@@ -242,7 +332,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
       return;
     }
 
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
     const recognition = new Recognition();
     recognition.lang = 'zh-TW';
     recognition.interimResults = true;
@@ -295,7 +385,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
 
   const handleSelectMentor = (nextMentorId: MentorId) => {
     recognitionRef.current?.stop();
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
     setVoiceState('idle');
     setMentorId(nextMentorId);
     setIsMentorPickerOpen(false);
@@ -303,16 +393,10 @@ export const AICompanion: React.FC<AICompanionProps> = ({
   };
 
   const handleToggleSpeech = () => {
-    setSpeechEnabled((enabled) => {
-      const nextEnabled = !enabled;
-      if (!nextEnabled) {
-        window.speechSynthesis?.cancel();
-        setVoiceState('idle');
-      } else {
-        setVoiceNotice('已開啟回覆朗讀；新回覆會以學長姐的語音設定播放。');
-      }
-      return nextEnabled;
-    });
+    const nextEnabled = !speechEnabled;
+    setSpeechEnabled(nextEnabled);
+    if (!nextEnabled) stopSpeaking();
+    else setVoiceNotice('已開啟回覆朗讀；新回覆會以學長姐的語音設定播放。');
   };
 
   const handleResetBreathing = () => {
@@ -326,19 +410,32 @@ export const AICompanion: React.FC<AICompanionProps> = ({
       ? 'listening'
       : voiceState === 'speaking'
         ? 'speaking'
-        : 'idle';
+        : isSending
+          ? 'thinking'
+          : 'idle';
   const latestReply = lastAiMessage?.content ?? mentor.introduction;
   const userListening = voiceState === 'listening';
+  const mentorRoomTitle = `${mentor.name}${mentorId === 'zhe' ? '學長' : '學姊'}談心室`;
+  const roomStatus =
+    voiceState === 'speaking'
+      ? `${mentor.name}說說看`
+      : voiceState === 'listening'
+        ? `${mentor.name}在聽`
+        : isSending
+          ? `${mentor.name}想一下`
+          : `${mentor.name}在聽`;
 
   return (
-    <div className="space-y-6">
-      <section className="flex flex-col justify-between gap-4 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-warm-soft)] p-4 shadow-xs sm:flex-row sm:items-center sm:p-5">
+    <section className="scholar-room space-y-6" aria-label={mentorRoomTitle}>
+      <section className="room-header flex flex-col justify-between gap-4 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-warm-soft)] p-4 shadow-xs sm:flex-row sm:items-center sm:p-5">
         <div>
           <h2 className="text-lg font-extrabold text-[var(--text-main)]">
-            學長姐視訊談心室
+            {mentorRoomTitle}
           </h2>
-          <p className="text-xs text-[var(--text-muted)]">
-            課業卡關、心情煩惱或時間排不開，都能用說的或打字聊聊。
+          <p className="room-sub text-xs text-[var(--text-muted)]">
+            {mode === 'treehole'
+              ? '這裡很安全，慢慢說就好。'
+              : '課業卡關也沒關係，我們一起拆成清楚的小步驟。'}
           </p>
         </div>
         <div className="inline-flex rounded-2xl border border-[var(--border-soft)] bg-white p-1">
@@ -373,7 +470,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <section className="space-y-4 xl:col-span-8">
-          <div className={`mentor-stage mentor-stage-${mentor.scene} relative aspect-[4/3] overflow-hidden rounded-3xl border border-[var(--border-warm)] shadow-xs sm:aspect-video`}>
+          <div className={`stage-area mentor-stage mentor-stage-${mentor.scene} relative aspect-[4/3] overflow-hidden rounded-3xl border border-[var(--border-warm)] shadow-xs sm:aspect-video`}>
             <MentorSchoolScene scene={mentor.scene} />
 
             <div className="absolute left-3 right-3 top-3 z-20 flex items-start justify-between gap-2 sm:left-5 sm:right-5 sm:top-5">
@@ -392,9 +489,22 @@ export const AICompanion: React.FC<AICompanionProps> = ({
               </div>
             </div>
 
+            <span
+              id="scholar-status-badge"
+              role="status"
+              aria-live="polite"
+              className="status-pill absolute left-3 top-14 z-20 rounded-full border border-white/70 bg-white/90 px-2.5 py-1 text-[10px] font-bold text-[var(--text-warm)] shadow-xs sm:left-5 sm:top-16 sm:text-xs"
+            >
+              {roomStatus}
+            </span>
+
             <div className="absolute inset-0 z-10 flex items-center justify-center pt-10 sm:pt-12">
-              <div className="h-[82%] max-h-80 w-[48%] max-w-80">
-                <MentorAvatar mentorId={mentorId} state={avatarState} />
+              <div className="avatar-frame h-[82%] max-h-80 w-[48%] max-w-80">
+                <MentorAvatar
+                  mentorId={mentorId}
+                  state={avatarState}
+                  emotion={avatarEmotion}
+                />
               </div>
             </div>
 
@@ -434,7 +544,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 rounded-3xl border border-[var(--border-soft)] bg-white p-3 shadow-xs sm:gap-3 sm:p-4">
+          <div className="action-bar flex flex-wrap items-center justify-center gap-2 rounded-3xl border border-[var(--border-soft)] bg-white p-3 shadow-xs sm:gap-3 sm:p-4">
             <button
               type="button"
               onClick={handleStartListening}
@@ -457,6 +567,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
               <span>切換學長姐</span>
             </button>
             <button
+              id="toggle-speech-btn"
               type="button"
               onClick={handleToggleSpeech}
               aria-pressed={speechEnabled}
@@ -466,9 +577,17 @@ export const AICompanion: React.FC<AICompanionProps> = ({
               <span>{speechEnabled ? '朗讀開啟' : '朗讀靜音'}</span>
             </button>
             <button
+              id="replay-btn"
               type="button"
-              onClick={() => lastAiMessage && speakText(lastAiMessage.content)}
-              disabled={!lastAiMessage || !speechSynthesisSupported}
+              onClick={() =>
+                lastAiMessage &&
+                speakText(
+                  lastAiMessage.content,
+                  mentorId,
+                  lastAiMessage.mode === 'treehole' ? 'comfort' : 'encourage'
+                )
+              }
+              disabled={!lastAiMessage}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[var(--border-soft)] bg-white px-4 py-3 text-xs font-bold text-[var(--text-main)] hover:bg-[var(--bg-page)] disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
             >
               <RotateCcw className="h-4 w-4 text-[var(--color-warm-orange)]" />
@@ -510,13 +629,14 @@ export const AICompanion: React.FC<AICompanionProps> = ({
           )}
 
           <form
+            className="input-bar flex gap-2 rounded-3xl border border-[var(--border-soft)] bg-white p-3 shadow-xs sm:p-4"
             onSubmit={(event) => {
               event.preventDefault();
               void handleSend();
             }}
-            className="flex gap-2 rounded-3xl border border-[var(--border-soft)] bg-white p-3 shadow-xs sm:p-4"
           >
             <input
+              id="user-input"
               ref={inputRef}
               type="text"
               value={input}
@@ -529,6 +649,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
               className="min-w-0 flex-1 rounded-xl border border-[var(--border-soft)] bg-[var(--bg-page)] px-3.5 py-2.5 text-sm text-[var(--text-main)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15"
             />
             <button
+              id="send-btn"
               type="submit"
               disabled={!input.trim() || isSending}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45 sm:text-sm"
@@ -549,7 +670,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
             </p>
           )}
 
-          <div className="flex flex-wrap gap-2">
+          <div className="quick-prompts flex flex-wrap gap-2">
             {quickPrompts.map((prompt) => (
               <button
                 key={prompt}
@@ -667,6 +788,6 @@ export const AICompanion: React.FC<AICompanionProps> = ({
           </div>
         </aside>
       </div>
-    </div>
+    </section>
   );
 };
