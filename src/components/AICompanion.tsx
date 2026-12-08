@@ -4,6 +4,7 @@ import {
   Bot,
   Check,
   Heart,
+  ImagePlus,
   Lightbulb,
   Mic,
   MicOff,
@@ -12,14 +13,22 @@ import {
   RotateCcw,
   Send,
   Sparkles,
+  Upload,
   UserRound,
   Volume2,
   VolumeX,
   Wind,
+  X,
 } from 'lucide-react';
 import { MENTOR_LIST, MENTORS, DEFAULT_MENTOR_ID, MentorId } from '../data/mentors';
 import { SOCRATIC_PROMPTS, TREEHOLE_PROMPTS } from '../data/initialData';
-import { getCompanionReply } from '../services/aiService';
+import {
+  getCompanionReply,
+  getVisionSceneReply,
+  VisionSceneExample,
+  VisionSceneResult,
+} from '../services/aiService';
+import { SimpleCompanionSkill } from '../services/simpleCompanionSkill';
 import { ChatMessage, CompanionMode } from '../types/village';
 import MentorAvatar, { MentorAnimationState, MentorEmotion } from './MentorAvatar';
 import MentorSchoolScene from './MentorSchoolScene';
@@ -44,6 +53,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [voiceState, setVoiceState] = useState<VoiceState>('idle');
+  const [voiceLabel, setVoiceLabel] = useState('小晴在聽');
   const [avatarEmotion, setAvatarEmotion] = useState<MentorEmotion>('encourage');
   const [speechEnabled, setSpeechEnabled] = useState(true);
   const [voiceNotice, setVoiceNotice] = useState('');
@@ -52,15 +62,26 @@ export const AICompanion: React.FC<AICompanionProps> = ({
   const [breathingActive, setBreathingActive] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(120);
   const [breathingDone, setBreathingDone] = useState(false);
+  const [visionExample, setVisionExample] = useState<VisionSceneExample>('schedule');
+  const [uploadedImage, setUploadedImage] = useState<{
+    name: string;
+    dataUrl: string;
+    base64: string;
+    mimeType: string;
+  } | null>(null);
+  const [visionResult, setVisionResult] = useState<VisionSceneResult | null>(null);
+  const [isVisionLoading, setIsVisionLoading] = useState(false);
+  const visionInputRef = useRef<HTMLInputElement>(null);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const mentorIdRef = useRef(mentorId);
-  const fallbackTimerRef = useRef<number | null>(null);
-  const speechStartTimerRef = useRef<number | null>(null);
-  const speechRequestRef = useRef(0);
-  const visualFallbackRequestRef = useRef<number | null>(null);
+  const speechEnabledRef = useRef(speechEnabled);
+  const companionSkillRef = useRef<SimpleCompanionSkill | null>(null);
+  if (!companionSkillRef.current) {
+    companionSkillRef.current = new SimpleCompanionSkill();
+  }
 
   const mentor = MENTORS[mentorId];
   const currentMessages = messagesByMode[mode];
@@ -73,17 +94,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   mentorIdRef.current = mentorId;
-
-  const clearSpeechTimers = () => {
-    if (fallbackTimerRef.current !== null) {
-      window.clearTimeout(fallbackTimerRef.current);
-      fallbackTimerRef.current = null;
-    }
-    if (speechStartTimerRef.current !== null) {
-      window.clearTimeout(speechStartTimerRef.current);
-      speechStartTimerRef.current = null;
-    }
-  };
+  speechEnabledRef.current = speechEnabled;
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -116,9 +127,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
   useEffect(
     () => () => {
       recognitionRef.current?.stop();
-      speechRequestRef.current += 1;
-      clearSpeechTimers();
-      window.speechSynthesis?.cancel();
+      companionSkillRef.current?.stop();
     },
     []
   );
@@ -150,105 +159,31 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     return `${minutes}:${remainder.toString().padStart(2, '0')}`;
   };
 
-  const stopSpeaking = () => {
-    speechRequestRef.current += 1;
-    visualFallbackRequestRef.current = null;
-    clearSpeechTimers();
-    window.speechSynthesis?.cancel();
+  const stopSpeaking = (speakerId = mentorId) => {
+    companionSkillRef.current?.stop();
     setVoiceState((current) => (current === 'speaking' ? 'idle' : current));
+    setVoiceLabel(`${MENTORS[speakerId].name}在聽`);
   };
 
-  const speakText = (
+  const playReply = (
     text: string,
     speakerId = mentorId,
     emotion: MentorEmotion = 'encourage'
   ) => {
-    stopSpeaking();
     const speaker = MENTORS[speakerId];
-    const requestId = speechRequestRef.current;
-    const cleanText = text
-      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
-      .replace(/\s+/g, ' ')
-      .trim();
     setAvatarEmotion(emotion);
     setVoiceNotice('');
-
-    if (!cleanText) return;
-
-    const startVisualFallback = () => {
-      if (speechRequestRef.current !== requestId) return;
-      clearSpeechTimers();
-      visualFallbackRequestRef.current = requestId;
-      setVoiceNotice('目前以視覺動作回饋呈現（裝置語音未啟用）');
-      setVoiceState('speaking');
-      fallbackTimerRef.current = window.setTimeout(() => {
-        if (speechRequestRef.current !== requestId) return;
-        fallbackTimerRef.current = null;
-        visualFallbackRequestRef.current = null;
-        setVoiceState('idle');
-      }, Math.min(Math.max(cleanText.length * 150, 1800), 12000));
-    };
-
-    if (!speechSynthesisSupported) {
-      setVoiceNotice('此瀏覽器無法朗讀語音，將以視覺動作回饋呈現。');
-      startVisualFallback();
-      return;
-    }
-
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.lang = 'zh-TW';
-    utterance.pitch = speaker.pitch;
-    utterance.rate = speaker.rate;
-    const voices = window.speechSynthesis.getVoices();
-    const voice =
-      voices.find((candidate) => candidate.lang.toLowerCase().includes('zh-tw')) ??
-      voices.find((candidate) => candidate.lang.toLowerCase().startsWith('zh'));
-    if (voice) utterance.voice = voice;
-
-    utterance.onstart = () => {
-      if (speechRequestRef.current !== requestId) return;
-      clearSpeechTimers();
-      visualFallbackRequestRef.current = null;
-      setVoiceNotice('');
-      setVoiceState('speaking');
-    };
-    utterance.onend = () => {
-      if (
-        speechRequestRef.current !== requestId ||
-        visualFallbackRequestRef.current === requestId
-      ) {
-        return;
-      }
-      clearSpeechTimers();
-      setVoiceState('idle');
-    };
-    utterance.onerror = (event) => {
-      if (
-        speechRequestRef.current !== requestId ||
-        event.error === 'canceled' ||
-        event.error === 'interrupted'
-      ) {
-        return;
-      }
-      startVisualFallback();
-    };
-
-    try {
-      window.speechSynthesis.speak(utterance);
-      speechStartTimerRef.current = window.setTimeout(() => {
-        if (
-          speechRequestRef.current === requestId &&
-          !window.speechSynthesis.speaking &&
-          !window.speechSynthesis.pending
-        ) {
-          startVisualFallback();
-        }
-      }, 400);
-    } catch (error) {
-      console.error('Unable to start speech synthesis:', error);
-      setVoiceNotice('語音朗讀暫時無法播放，改以視覺動作回饋呈現。');
-      startVisualFallback();
-    }
+    companionSkillRef.current?.playReply(text, {
+      speaker: speaker.name,
+      enabled: speechEnabledRef.current,
+      pitch: speaker.pitch,
+      rate: speaker.rate,
+      onChange: (state) => {
+        setVoiceState(state.mode);
+        setVoiceLabel(state.label);
+      },
+      onNotice: setVoiceNotice,
+    });
   };
 
   const handleSend = async (textOverride?: string) => {
@@ -300,8 +235,8 @@ export const AICompanion: React.FC<AICompanionProps> = ({
         ...prev,
         [targetMode]: [...prev[targetMode], aiMessage],
       }));
-      if (speechEnabled && mentorIdRef.current === targetMentorId) {
-        speakText(
+      if (mentorIdRef.current === targetMentorId) {
+        playReply(
           reply.content,
           targetMentorId,
           targetMode === 'treehole' ? 'comfort' : 'encourage'
@@ -339,6 +274,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     recognition.continuous = false;
     recognition.onstart = () => {
       setVoiceState('listening');
+      setVoiceLabel(`${mentor.name}在聽`);
       setVoiceNotice('正在聆聽，說完後會自動送出。');
     };
     recognition.onresult = (event) => {
@@ -360,6 +296,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     };
     recognition.onerror = (event) => {
       setVoiceState('idle');
+      setVoiceLabel(`${mentor.name}在聽`);
       setVoiceNotice(
         event.error === 'not-allowed'
           ? '麥克風權限尚未開啟，請允許此網站使用麥克風，或改用文字輸入。'
@@ -368,6 +305,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     };
     recognition.onend = () => {
       setVoiceState((current) => (current === 'listening' ? 'idle' : current));
+      setVoiceLabel(`${mentor.name}在聽`);
       recognitionRef.current = null;
     };
 
@@ -378,6 +316,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     } catch (error) {
       recognitionRef.current = null;
       setVoiceState('idle');
+      setVoiceLabel(`${mentor.name}在聽`);
       setVoiceNotice('無法啟動麥克風，請稍後再試或改用文字輸入。');
       console.error('Unable to start speech recognition:', error);
     }
@@ -385,7 +324,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
 
   const handleSelectMentor = (nextMentorId: MentorId) => {
     recognitionRef.current?.stop();
-    stopSpeaking();
+    stopSpeaking(nextMentorId);
     setVoiceState('idle');
     setMentorId(nextMentorId);
     setIsMentorPickerOpen(false);
@@ -394,9 +333,78 @@ export const AICompanion: React.FC<AICompanionProps> = ({
 
   const handleToggleSpeech = () => {
     const nextEnabled = !speechEnabled;
+    speechEnabledRef.current = nextEnabled;
     setSpeechEnabled(nextEnabled);
     if (!nextEnabled) stopSpeaking();
     else setVoiceNotice('已開啟回覆朗讀；新回覆會以學長姐的語音設定播放。');
+  };
+
+  const analyzeVision = async (
+    example: VisionSceneExample,
+    image?: { base64: string; mimeType: string }
+  ) => {
+    setIsVisionLoading(true);
+    try {
+      const result = await getVisionSceneReply(
+        example,
+        image?.base64,
+        image?.mimeType,
+        apiKey
+      );
+      setVisionResult(result);
+      const speechText =
+        companionSkillRef.current?.formatVisionReply(
+          result.summary,
+          result.caution,
+          result.actions
+        ) ?? `${result.summary} ${result.caution} ${result.actions.join(' ')}`;
+      playReply(speechText, mentorId, 'encourage');
+    } catch (error) {
+      console.error('Unable to decode the vision scene:', error);
+      setVoiceNotice('圖片情境暫時無法解析，請確認圖片清楚後再試一次。');
+    } finally {
+      setIsVisionLoading(false);
+    }
+  };
+
+  const handleVisionExample = (example: VisionSceneExample) => {
+    setVisionExample(example);
+    setUploadedImage(null);
+    void analyzeVision(example);
+  };
+
+  const handleVisionUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setVoiceNotice('請上傳圖片檔案，例如課表、考卷或聯絡簿照片。');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setVoiceNotice('圖片大小請控制在 8MB 以內。');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result ?? '');
+      const commaIndex = dataUrl.indexOf(',');
+      if (commaIndex < 0) return;
+      const image = {
+        name: file.name,
+        dataUrl,
+        base64: dataUrl.slice(commaIndex + 1),
+        mimeType: file.type,
+      };
+      setUploadedImage(image);
+      setVisionExample('schedule');
+      void analyzeVision('schedule', image);
+    };
+    reader.onerror = () => {
+      setVoiceNotice('圖片讀取失敗，請重新選擇照片。');
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleResetBreathing = () => {
@@ -417,13 +425,9 @@ export const AICompanion: React.FC<AICompanionProps> = ({
   const userListening = voiceState === 'listening';
   const mentorRoomTitle = `${mentor.name}${mentorId === 'zhe' ? '學長' : '學姊'}談心室`;
   const roomStatus =
-    voiceState === 'speaking'
-      ? `${mentor.name}說說看`
-      : voiceState === 'listening'
-        ? `${mentor.name}在聽`
-        : isSending
-          ? `${mentor.name}想一下`
-          : `${mentor.name}在聽`;
+    isSending && voiceState === 'idle'
+      ? `${mentor.name}想一下`
+      : voiceLabel;
 
   return (
     <section className="scholar-room space-y-6" aria-label={mentorRoomTitle}>
@@ -581,7 +585,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
               type="button"
               onClick={() =>
                 lastAiMessage &&
-                speakText(
+                playReply(
                   lastAiMessage.content,
                   mentorId,
                   lastAiMessage.mode === 'treehole' ? 'comfort' : 'encourage'
@@ -627,6 +631,118 @@ export const AICompanion: React.FC<AICompanionProps> = ({
               ))}
             </div>
           )}
+
+          <section
+            className="space-y-3 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-warm-soft)] p-4"
+            aria-label="視覺辨識情境解析"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="flex items-center gap-2 text-sm font-extrabold text-[var(--text-main)]">
+                  <ImagePlus className="h-4 w-4 text-[var(--color-warm-orange)]" />
+                  視覺辨識情境解析
+                </h3>
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  上傳課表、考卷、聯絡簿或通知單，整理成學長姐重點卡片。
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  ref={visionInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleVisionUpload}
+                />
+                <button
+                  type="button"
+                  onClick={() => visionInputRef.current?.click()}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[var(--color-primary)] px-3 py-2 text-xs font-bold text-white hover:bg-[var(--color-primary-hover)]"
+                >
+                  <Upload className="h-4 w-4" />
+                  上傳圖片
+                </button>
+                {uploadedImage && (
+                  <button
+                    type="button"
+                    onClick={() => setUploadedImage(null)}
+                    aria-label="移除已上傳圖片"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-soft)] bg-white text-[var(--text-muted)]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {uploadedImage && (
+              <div className="overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-white p-2">
+                <img
+                  src={uploadedImage.dataUrl}
+                  alt={uploadedImage.name}
+                  className="max-h-48 w-full rounded-xl object-contain"
+                />
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2" aria-label="切換範例圖片">
+              {([
+                ['schedule', '課表範例'],
+                ['exam', '考卷範例'],
+                ['contact', '聯絡簿範例'],
+              ] as [VisionSceneExample, string][]).map(([example, label]) => (
+                <button
+                  key={example}
+                  type="button"
+                  onClick={() => handleVisionExample(example)}
+                  aria-pressed={visionExample === example && !uploadedImage}
+                  disabled={isVisionLoading}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                    visionExample === example && !uploadedImage
+                      ? 'border-[var(--color-primary)] bg-[color-mix(in_srgb,var(--color-primary)_9%,white)] text-[var(--color-primary)]'
+                      : 'border-[var(--border-warm)] bg-white text-[var(--text-muted)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {isVisionLoading ? (
+              <div className="rounded-2xl border border-dashed border-[var(--border-warm)] bg-white px-4 py-5 text-center text-xs font-semibold text-[var(--text-muted)]">
+                {mentor.name}正在辨識圖片重點…
+              </div>
+            ) : visionResult ? (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                <article className="rounded-2xl border border-sky-100 bg-white p-3 shadow-xs">
+                  <h4 className="text-xs font-extrabold text-sky-700">📌 關鍵資訊摘要</h4>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--text-warm)]">
+                    {visionResult.summary}
+                  </p>
+                </article>
+                <article className="rounded-2xl border border-amber-100 bg-white p-3 shadow-xs">
+                  <h4 className="text-xs font-extrabold text-amber-700">⚠️ 學長姐避坑提醒</h4>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--text-warm)]">
+                    {visionResult.caution}
+                  </p>
+                </article>
+                <article className="rounded-2xl border border-emerald-100 bg-white p-3 shadow-xs">
+                  <h4 className="text-xs font-extrabold text-emerald-700">✅ 下一步行動清單</h4>
+                  <ol className="mt-2 space-y-1.5 text-xs leading-relaxed text-[var(--text-warm)]">
+                    {visionResult.actions.map((action, index) => (
+                      <li key={`${action}-${index}`}>
+                        {index + 1}. {action}
+                      </li>
+                    ))}
+                  </ol>
+                </article>
+              </div>
+            ) : (
+              <p className="rounded-2xl border border-dashed border-[var(--border-warm)] bg-white px-4 py-4 text-xs text-[var(--text-muted)]">
+                可先切換課表、考卷或聯絡簿範例，也可以直接上傳你的照片。
+              </p>
+            )}
+          </section>
 
           <form
             className="input-bar flex gap-2 rounded-3xl border border-[var(--border-soft)] bg-white p-3 shadow-xs sm:p-4"
