@@ -163,6 +163,12 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] flex flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[var(--text-main)] focus:shadow-md"
+      >
+        跳到主要內容
+      </a>
       <Navbar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -173,7 +179,7 @@ export function App() {
         onOpenApiModal={() => setIsApiModalOpen(true)}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         {activeTab === 'dashboard' && (
           <StudentDashboard
             scores={scores}
@@ -210,8 +216,8 @@ export function App() {
         {activeTab === 'dynamics' && <SystemDynamics />}
       </main>
 
-      <footer className="border-t border-[var(--border-soft)] bg-[var(--bg-card)] py-4 text-center text-xs text-[var(--text-muted)]">
-        國中新手村：AI 個人微進步雷達圖 × 溫暖週報 ｜ 陪伴國一新生用「微進步」取代分數焦慮
+      <footer className="border-t border-[var(--border-soft)] bg-[var(--bg-card)] py-4 text-center text-xs leading-relaxed text-[var(--text-muted)]">
+        國中新手村：AI 個人微進步雷達圖 × 溫暖週報 ・ 陪你用「看見努力」取代分數焦慮
       </footer>
 
       <ApiKeyModal
