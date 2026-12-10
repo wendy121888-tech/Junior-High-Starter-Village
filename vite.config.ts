@@ -5,41 +5,48 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-type ChatHandler = (
+type ApiHandler = (
   req: IncomingMessage,
   res: ServerResponse
 ) => Promise<void> | void
 
 /**
- * 讓 `npm run dev` / `npm run preview` 也能直接使用 `api/chat.js`。
+ * 讓 `npm run dev` / `npm run preview` 也能直接使用 api/ 下的 Serverless Functions。
  * 部署到 Vercel 時，Vercel 會自動把 api/ 目錄變成 Serverless Function。
  */
-function localChatApiPlugin(geminiApiKey?: string): Plugin {
-  const attach = (middlewares: Connect.Server) => {
-    middlewares.use('/api/chat', (req, res) => {
+function localApiPlugin(geminiApiKey?: string): Plugin {
+  const attachHandler = (
+    middlewares: Connect.Server,
+    route: string,
+    fileName: string
+  ) => {
+    middlewares.use(route, (req, res) => {
       if (geminiApiKey && !process.env.GEMINI_API_KEY) {
         process.env.GEMINI_API_KEY = geminiApiKey
       }
 
-      const moduleUrl = pathToFileURL(
-        resolve(process.cwd(), 'api/chat.js')
-      ).href
+      const moduleUrl = pathToFileURL(resolve(process.cwd(), `api/${fileName}`)).href
 
       void import(moduleUrl)
-        .then((module: { default: ChatHandler }) => module.default(req, res))
+        .then((module: { default: ApiHandler }) => module.default(req, res))
         .catch((error) => {
-          console.error('[api/chat] local handler failed:', error)
+          console.error(`[${route}] local handler failed:`, error)
           if (!res.headersSent) {
             res.statusCode = 500
             res.setHeader('Content-Type', 'application/json; charset=utf-8')
           }
-          res.end(JSON.stringify({ error: '伺服器無法處理聊天請求。' }))
+          res.end(JSON.stringify({ error: '伺服器無法處理請求。' }))
         })
     })
   }
 
+  const attach = (middlewares: Connect.Server) => {
+    attachHandler(middlewares, '/api/chat', 'chat.js')
+    attachHandler(middlewares, '/api/classify-step', 'classify-step.js')
+  }
+
   return {
-    name: 'local-chat-api',
+    name: 'local-api',
     configureServer(server) {
       attach(server.middlewares)
     },
@@ -55,11 +62,7 @@ export default defineConfig(({ mode }) => {
     env.VITE_BASE_PATH || (env.VERCEL ? '/' : '/Junior-High-Starter-Village/')
 
   return {
-    plugins: [
-      react(),
-      tailwindcss(),
-      localChatApiPlugin(env.GEMINI_API_KEY),
-    ],
+    plugins: [react(), tailwindcss(), localApiPlugin(env.GEMINI_API_KEY)],
     base,
   }
 })

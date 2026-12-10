@@ -40,10 +40,17 @@ interface StudentDashboardProps {
   xp: number;
   nextLevelXp: number;
   onToggleTask: (taskId: string) => void;
-  onAddCustomProgress: (text: string, dimension: RadarDimensionKey) => void;
+  onAddCustomProgress: (text: string, dimension: RadarDimensionKey, points?: number) => void;
   onResetDemo: () => void;
   onGoToReport: () => void;
 }
+
+type ClassifyResult = {
+  valid: boolean;
+  ability: string;
+  points: number;
+  feedback: string;
+};
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   scores,
@@ -59,8 +66,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   onGoToReport,
 }) => {
   const [customText, setCustomText] = useState('');
-  const [customDim, setCustomDim] = useState<RadarDimensionKey>('comprehension');
+  const [isClassifying, setIsClassifying] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const [aiFeedback, setAiFeedback] = useState<{
+    type: 'success' | 'error' | 'warning';
+    text: string;
+    abilityLabel?: string;
+    points?: number;
+  } | null>(null);
 
   const completedCount = tasks.filter((t) => t.completed).length;
   const allDone = tasks.length > 0 && completedCount === tasks.length;
@@ -181,14 +194,91 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     []
   );
 
-  const handleSubmitCustom = (e: React.FormEvent) => {
+  const classifyStep = async (text: string): Promise<ClassifyResult> => {
+    const response = await fetch('/api/classify-step', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+
+    let payload: unknown = null;
+    try {
+      payload = await response.json();
+    } catch {
+      // ignore JSON parse errors; handled below
+    }
+
+    if (!response.ok) {
+      const message =
+        payload &&
+        typeof payload === 'object' &&
+        'error' in payload &&
+        typeof (payload as { error?: unknown }).error === 'string'
+          ? ((payload as { error: string }).error || 'AI 辨識失敗，請稍後再試。')
+          : 'AI 辨識失敗，請稍後再試。';
+      throw new Error(message);
+    }
+
+    if (!payload || typeof payload !== 'object') {
+      throw new Error('AI 回傳格式異常，請再試一次。');
+    }
+
+    const data = payload as Partial<ClassifyResult>;
+    if (typeof data.valid !== 'boolean' || typeof data.ability !== 'string' || typeof data.feedback !== 'string') {
+      throw new Error('AI 回傳格式異常，請再試一次。');
+    }
+
+    return {
+      valid: data.valid,
+      ability: data.ability,
+      points: typeof data.points === 'number' ? data.points : data.valid ? 4 : 0,
+      feedback: data.feedback,
+    };
+  };
+
+  const handleSubmitCustom = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = customText.trim();
-    if (!trimmed) return;
-    onAddCustomProgress(trimmed, customDim);
-    setCustomText('');
-    setJustAdded(true);
-    window.setTimeout(() => setJustAdded(false), 1800);
+    if (!trimmed || isClassifying) return;
+
+    setIsClassifying(true);
+    setAiFeedback(null);
+    try {
+      const result = await classifyStep(trimmed);
+      if (!result.valid) {
+        setAiFeedback({
+          type: 'warning',
+          text: result.feedback || '這次內容看起來不夠具體，試試寫下你實際做的一個小行動。',
+        });
+        return;
+      }
+
+      const dim = DIMENSION_MAP[result.ability as RadarDimensionKey];
+      if (!dim) {
+        setAiFeedback({
+          type: 'error',
+          text: 'AI 無法判定這一步屬於哪個能力，請再描述得更具體一點。',
+        });
+        return;
+      }
+
+      const points = 4;
+      onAddCustomProgress(trimmed, dim.key, points);
+      setCustomText('');
+      setJustAdded(true);
+      setAiFeedback({
+        type: 'success',
+        text: result.feedback || '有看見你願意踏出這一步，這樣就很棒。',
+        abilityLabel: dim.label,
+        points,
+      });
+      window.setTimeout(() => setJustAdded(false), 1800);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'AI 辨識失敗，請稍後再試。';
+      setAiFeedback({ type: 'error', text: message });
+    } finally {
+      setIsClassifying(false);
+    }
   };
 
   const xpPercent = Math.min(100, Math.round((xp / Math.max(1, nextLevelXp)) * 100));
@@ -346,7 +436,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   id="custom-progress"
                   type="text"
                   value={customText}
-                  onChange={(e) => setCustomText(e.target.value)}
+                  onChange={(e) => {
+                    setCustomText(e.target.value);
+                    if (aiFeedback) setAiFeedback(null);
+                  }}
                   maxLength={60}
                   placeholder="例如：今天上課有把不懂的地方圈起來問同學"
                   className="w-full rounded-xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-3.5 py-2.5 text-sm text-[var(--text-main)] outline-none transition placeholder:text-stone-400 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15"
@@ -357,32 +450,45 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div className="min-w-0 flex-1">
-                  <label htmlFor="dim-select" className="mb-1.5 block text-xs font-bold text-stone-600">
-                    這一步屬於哪個能力
-                  </label>
-                  <select
-                    id="dim-select"
-                    value={customDim}
-                    onChange={(e) => setCustomDim(e.target.value as RadarDimensionKey)}
-                    className="w-full rounded-xl border border-[var(--border-soft)] bg-white px-3 py-2.5 text-sm font-medium text-[var(--text-main)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15"
-                  >
-                    {DIMENSIONS.map((d) => (
-                      <option key={d.key} value={d.key}>
-                        {d.label}（+4 分）
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-page)] px-3.5 py-3">
+                <p className="text-xs font-bold text-stone-700">AI 自動辨識能力（防洗分機制）</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-stone-500">
+                  送出後由 Gemini AI 自動判斷這一步屬於「時間掌控力 / 觀念理解度 / 作業穩定度 / 情緒韌性 / 社交探索力」。
+                  若內容是亂碼、敷衍或與學習生活無關，將不予加分並給你溫暖引導。
+                </p>
+              </div>
 
+              {aiFeedback && (
+                <div
+                  className={`rounded-2xl border px-3.5 py-3 text-sm ${
+                    aiFeedback.type === 'success'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : aiFeedback.type === 'warning'
+                        ? 'border-amber-200 bg-amber-50 text-amber-800'
+                        : 'border-rose-200 bg-rose-50 text-rose-700'
+                  }`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  {aiFeedback.type === 'success' && aiFeedback.abilityLabel ? (
+                    <p className="font-semibold">
+                      AI 判定：{aiFeedback.abilityLabel} +{aiFeedback.points ?? 4} 分
+                    </p>
+                  ) : null}
+                  <p className={aiFeedback.type === 'success' && aiFeedback.abilityLabel ? 'mt-1 text-xs leading-relaxed' : 'text-xs leading-relaxed'}>
+                    {aiFeedback.text}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex justify-end">
                 <button
                   type="submit"
-                  disabled={!customText.trim()}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer sm:self-end"
+                  disabled={!customText.trim() || isClassifying}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>{justAdded ? '已記錄！' : '記錄這個小進步'}</span>
+                  <span>{isClassifying ? 'AI 辨識中...' : justAdded ? '已記錄！' : '記錄這個小進步'}</span>
                 </button>
               </div>
             </form>

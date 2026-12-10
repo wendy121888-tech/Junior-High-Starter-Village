@@ -123,7 +123,7 @@ export function App() {
   }, []);
 
   const handleAddCustomProgress = useCallback(
-    (text: string, dimension: RadarDimensionKey) => {
+    (text: string, dimension: RadarDimensionKey, points = 4) => {
       const entry: ProgressLogEntry = {
         id: `log-custom-${Date.now()}`,
         timestamp: new Date().toLocaleTimeString('zh-TW', {
@@ -132,7 +132,7 @@ export function App() {
         }),
         text,
         dimension,
-        points: 4,
+        points,
         source: 'custom',
       };
       setLogs((prev) => [entry, ...prev]);
