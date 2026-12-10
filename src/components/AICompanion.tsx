@@ -216,7 +216,6 @@ export const AICompanion: React.FC<AICompanionProps> = ({
         targetMode,
         text,
         messagesByMode[targetMode],
-        apiKey,
         targetMentorId
       );
       const aiMessage: ChatMessage = {
@@ -244,7 +243,11 @@ export const AICompanion: React.FC<AICompanionProps> = ({
       }
     } catch (error) {
       console.error('Unable to get a companion reply:', error);
-      setVoiceNotice('學長姐暫時沒有回應成功，請再送出一次或改用文字對話。');
+      setVoiceNotice(
+        error instanceof Error
+          ? error.message
+          : '學長姐暫時沒有回應成功，請再送出一次或改用文字對話。'
+      );
     } finally {
       setIsSending(false);
     }

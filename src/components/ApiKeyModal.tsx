@@ -43,7 +43,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                 AI 引擎模式設定
               </h2>
               <p className="text-xs text-stone-500">
-                預設已內建完整免 Key 演示模式
+                談心室由伺服器 AI 即時回覆
               </p>
             </div>
           </div>
@@ -60,10 +60,10 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         <div className="mt-4 rounded-2xl border border-[var(--border-soft)] bg-[var(--accent-soft)] p-3.5 text-xs leading-relaxed text-[var(--color-accent)]">
           <div className="flex items-center gap-1.5 font-bold">
             <CheckCircle2 className="h-4 w-4 text-[var(--color-accent)]" />
-            <span>免 API Key 即可完整體驗</span>
+            <span>談心室金鑰由伺服器統一管理</span>
           </div>
           <p className="mt-1 text-[var(--text-muted)]">
-            即使不輸入 Gemini API Key，本系統仍內建針對台灣國一情境設計的蘇格拉底陪練、樹洞同理回應與雙視角溫暖週報，方便直接體驗與專題發表！
+            談心室已改為呼叫 <code>/api/chat</code> 取得 Gemini 即時回覆，不需要在瀏覽器輸入金鑰。此處的個人金鑰僅用於「視覺辨識情境解析」與「溫暖週報」的即時生成；未輸入時這兩個功能仍會使用內建示範內容。
           </p>
         </div>
 
@@ -73,7 +73,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
               htmlFor="gemini-key-input"
               className="block text-xs font-bold text-stone-700"
             >
-              選填：輸入個人 Gemini API Key（切換即時 AI）
+              選填：輸入個人 Gemini API Key（圖片解析與週報）
             </label>
             <input
               id="gemini-key-input"

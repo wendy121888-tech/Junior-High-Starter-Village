@@ -27,200 +27,56 @@ export type VisionSceneExample = 'schedule' | 'exam' | 'contact';
 
 const GEMINI_MODEL = 'gemini-2.5-flash';
 
-function buildMockSocraticReply(input: string): CompanionReplyResult {
-  const text = input.toLowerCase();
-
-  if (text.includes('數學') || text.includes('負數') || text.includes('方程') || text.includes('數線')) {
-    return {
-      hintTag: '蘇格拉底引導・Step 1 拆解意象',
-      isLiveAI: false,
-      content: `嗨冒險者！剛上國一遇到「正負數」真的很容易頭昏，你願意停下來搞懂它，這本身就是很棒的「觀念理解」微進步喔！✨
-
-我們先不要背「負負得正」的口訣，來玩個小想像：
-想像你站在百貨公司的電梯裡，地面 0 樓是大廳，地下室是負數（B1 = -1，B2 = -2）。
-
-如果題目是 3 - (-2)，你可以想成「把阻擋電梯往下 2 層的阻力拿掉」。
-👉 **我想先問你一個小小問題**：如果你本來在地下 2 樓（-2），現在按了「往上走 5 層（+5）」，你覺得電梯會停在地面上幾樓，還是地下幾樓呢？跟我說說你的想法，我們一步一步推過去！`,
-    };
-  }
-
-  if (text.includes('英文') || text.includes('單字') || text.includes('文法') || text.includes('過去式')) {
-    return {
-      hintTag: '蘇格拉底引導・生活聯想法',
-      isLiveAI: false,
-      content: `英文動詞突然多出過去式、不規則變化，真的像進了迷宮一樣！先拍拍你，記不起來不是腦袋不好，只是大腦還沒幫它們找到「掛勾」。🌱
-
-我們一次不背全部，先挑出你手邊最常錯的 **3 個動詞** 就好！
-比如 ` + '`go -> went`' + `、` + '`eat -> ate`' + `、` + '`see -> saw`' + `。
-
-👉 **小問題挑戰**：你今天早上或放學後做了哪一件事？試著用一句超級簡單的中文（例如「我吃了蛋餅」或「我去社團」）告訴我，我們一起把它變成只有你記得住的「專屬英文例句」！`,
-    };
-  }
-
-  if (text.includes('生物') || text.includes('顯微鏡') || text.includes('自然') || text.includes('理化')) {
-    return {
-      hintTag: '蘇格拉底引導・圖像轉換法',
-      isLiveAI: false,
-      content: `顯微鏡題目最愛考「影像顛倒」跟「移動方向」，超多人第一次寫都會被騙到，卡關完全正常！🔬
-
-教你新手村的小秘訣：**拿一張小便條紙，在上面寫一個「p」或畫一個偏向右上角的圓點**，然後把紙轉 ` + '`180 度`' + `。
-你會發現，在顯微鏡裡看到的樣子，其實就是把原圖「旋轉 180 度（上下左右都顛倒）」！
-
-👉 **試試看這個問題**：如果我在顯微鏡視野裡看到一隻小草履蟲往「左上方」游走了，為了把玻片追回來視野正中央，你的手應該把玻片往哪個方向推呢？（提示：視野裡看到的方位跟實際玻片移動是相反的喔！）`,
-    };
-  }
-
-  if (text.includes('國文') || text.includes('文言文') || text.includes('修辭') || text.includes('背')) {
-    return {
-      hintTag: '蘇格拉底引導・關鍵字拆解',
-      isLiveAI: false,
-      content: `國一的文言文篇幅一下子拉長，很多字看起來像外星文對吧？沒關係，我們不需要每個字都背翻譯，先抓「主角是誰」跟「他做了什麼動作」就好！📜
-
-👉 **我想邀請你試一個方法**：把你正在看的那一句文言文貼給我，或者告訴我裡面你唯一認得出的 **1～2 個字**。我們一起像玩偵探猜謎一樣，把整句的意思拼出來！`,
-    };
-  }
-
-  return {
-    hintTag: '蘇格拉底引導・切小塊策略',
-    isLiveAI: false,
-    content: `謝謝你把卡關的地方說出來！剛升上國中，科目變多、深度變深，遇到「看不懂」並不是你的問題，而是你正在挑戰比小學更難的新地圖。🧭
-
-為了不讓題目把我們淹沒，我們先做一個動作：**把這題切成「我知道的部分」和「卡住的那一小步」**。
-
-👉 **告訴小光**：這題裡面，題目要你求的最後答案是什麼？或是哪一個名詞／步驟是你一看到就皺眉頭的？我們從那個最小的地方開始拆解！`,
-  };
-}
-
-function buildMockTreeholeReply(input: string): CompanionReplyResult {
-  const text = input.toLowerCase();
-
-  if (text.includes('社團') || text.includes('晚') || text.includes('累') || text.includes('熬夜') || text.includes('寫不完')) {
-    return {
-      hintTag: '樹洞接住你・能量回血中',
-      isLiveAI: false,
-      content: `辛苦了，剛從社團或補習回到家一定全身都快沒電了吧 🫂。
-好多國一新生跟你一樣，白天上七、八節課，放學還要練社團、面對寫不完的功課，覺得時間完全不夠用，這真的不是你不夠努力，而是每天的任務量突然暴增了。
-
-今天晚上我們先不當滿分超人！
-1. 先喝口溫水、洗個澡讓身體降溫。
-2. 看看待辦清單，只挑「明天一定要交」的那 1 項完成就好，剩下的明天早自習再處理。
-3. 如果腦袋還在轉，點右邊（或下方）的 **「2 分鐘呼吸減壓引導」**，我們一起慢慢吐氣把今天的緊繃放下來 🌿。`,
-    };
-  }
-
-  if (text.includes('爸媽') || text.includes('父母') || text.includes('期待') || text.includes('比較') || text.includes('95') || text.includes('排名')) {
-    return {
-      hintTag: '樹洞接住你・看見真正的自己',
-      isLiveAI: false,
-      content: `抱抱你，這種「怕讓爸媽失望」還有「看到別人考很好就突然好慌」的感覺，其實有超過一半的國一同學都在偷偷承受著 💙。
-
-但小光想提醒你一件很重要的事：**一次小考或段考的紅字，只能代表「這幾個題型現在還沒熟」，絕對不能代表你這個人夠不夠好。**
-你今天願意打開新手村記錄自己、也沒有放棄學習，這份「想把事情做好」的心意本身就已經很值得被肯定了。
-
-等一下我們也可以去「溫暖週報」分頁，讓系統把你這週付出的努力翻譯成爸媽看得懂的語言，替你傳達「我其實很努力，只是需要一點鼓勵」的心聲喔！現在先陪小光做 2 分鐘深呼吸吧 🌬️。`,
-    };
-  }
-
-  return {
-    hintTag: '樹洞接住你・情緒安全屋',
-    isLiveAI: false,
-    content: `我在這裡聽你說，不用急著振作起來也沒關係 🕯️。
-升上國一的這段適應期，科目變多、考試變頻繁，心裡感到好煩、好無奈，甚至想哭，都是非常真實而且正常的反應——你已經撐過好多個忙碌的白天了。
-
-在這個壓力樹洞裡，沒有分數排名、也沒有人會責備你。
-現在請把肩膀放下來一點點，試著按下旁邊的 **「開始 2 分鐘呼吸減壓」**，跟著光圈吸氣、慢慢吐氣。只要照顧好此刻的自己，今天就算完成一項超重要的勇者任務了！✨`,
-  };
-}
-
-function buildMentorMockReply(
-  mode: CompanionMode,
-  input: string,
-  mentorId: MentorId
-): CompanionReplyResult {
-  const reply =
-    mode === 'socratic'
-      ? buildMockSocraticReply(input)
-      : buildMockTreeholeReply(input);
-  const mentor = MENTORS[mentorId];
-  const greetingByMentor: Record<MentorId, string> = {
-    qing: '嗨，我是小晴。今天的心情和小進步，都可以放心說給我聽。',
-    zhe: '我是阿哲，我們把卡關拆成條件、步驟，再一起確認。',
-    mili: '米粒上線！先把一大團煩惱縮成一小口，不用跟待辦清單硬碰硬。',
-  };
-
-  return {
-    ...reply,
-    hintTag: `${mentor.name}・${reply.hintTag}`,
-    content: `${greetingByMentor[mentorId]}\n\n${reply.content.replaceAll('小光', mentor.name)}`,
-  };
-}
-
 export async function getCompanionReply(
   mode: CompanionMode,
   userMessage: string,
   history: ChatMessage[],
-  apiKey?: string,
   mentorId: MentorId = DEFAULT_MENTOR_ID
 ): Promise<CompanionReplyResult> {
-  const trimmedKey = apiKey?.trim();
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      mode,
+      mentorId,
+      message: userMessage,
+      history: history.map((message) => ({
+        role: message.role,
+        content: message.content,
+      })),
+    }),
+  });
 
-  if (!trimmedKey) {
-    // 模擬稍微自然的思考延遲
-    await new Promise((resolve) => setTimeout(resolve, 450));
-    return buildMentorMockReply(mode, userMessage, mentorId);
+  if (!response.ok) {
+    const errorBody = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    throw new Error(
+      errorBody?.error ?? `AI 學長姐暫時無法回覆（HTTP ${response.status}）`
+    );
   }
 
-  try {
-    const genAI = new GoogleGenerativeAI(trimmedKey);
-    const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
-    const mentor = MENTORS[mentorId];
-
-    const systemInstruction =
-      mode === 'socratic'
-        ? `你是「國中新手村」的學長姐「${mentor.name}」，專門協助台灣國一新生克服課業卡關。
-請遵守以下原則：
-1. 使用溫暖、像學長姐般鼓勵的繁體中文（台灣教育用語，例如段考、聯絡簿、國一、正負數）。
-2. 絕對不要直接給出完整解答或叫學生死背，必須使用「蘇格拉底引導法」：先肯定提問的勇氣，再用一個生活化比喻拆解觀念，最後只問 1 個小問題引導學生自己想下一步。
-3. 回覆控制在 180~250 字以內，分段清楚、好閱讀。`
-        : `你是「國中新手村」的學長姐「${mentor.name}」，陪伴面臨國一適應壓力的學生。
-請遵守以下原則：
-1. 使用溫柔、深度同理的繁體中文，不說教、不責備、不拿分數與他人比較。
-2. 先接住學生的疲憊、考試焦慮或害怕辜負家長期待的情緒，讓他們知道這在國一適應期很正常。
-3. 提供一個極小、做得到的減壓行動，並溫柔邀請他們使用介面上的「2 分鐘呼吸減壓引導」。
-4. 回覆控制在 160~220 字以內。`;
-    const mentorInstruction = `角色設定：${mentor.role}，擅長${mentor.specialty}。${mentor.voiceStyle}
-請以「${mentor.name}」自稱，維持像真實學長姐談心的語氣，不要提到自己是語音助理。`;
-
-    const recentContext = history
-      .slice(-4)
-      .map((m) => `${m.role === 'user' ? '學生' : mentor.name}：${m.content}`)
-      .join('\n');
-
-    const prompt = `${systemInstruction}
-
-${mentorInstruction}
-
-近期對話：
-${recentContext || '（新對話開始）'}
-
-學生現在說：${userMessage}`;
-
-    const result = await model.generateContent(prompt);
-    const text = result.response.text();
-
-    return {
-      content: text.trim(),
-      hintTag: `${mentor.name}・${mode === 'socratic' ? 'Gemini 蘇格拉底引導' : 'Gemini 樹洞溫暖陪伴'}`,
-      isLiveAI: true,
-    };
-  } catch (err) {
-    console.warn('Gemini API fallback to mock:', err);
-    const fallback = buildMentorMockReply(mode, userMessage, mentorId);
-    return {
-      ...fallback,
-      hintTag: `${fallback.hintTag}（API 連線異常，已自動切換離線演示）`,
-    };
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      '找不到 /api/chat 服務，請確認已使用 Vercel 或支援 Serverless Functions 的環境執行。'
+    );
   }
+
+  const data = (await response.json()) as Partial<CompanionReplyResult>;
+  if (typeof data.content !== 'string' || !data.content.trim()) {
+    throw new Error('AI 回覆格式不正確，請再送出一次。');
+  }
+
+  return {
+    content: data.content.trim(),
+    hintTag:
+      data.hintTag ??
+      `${MENTORS[mentorId].name}・${
+        mode === 'socratic' ? 'Gemini 蘇格拉底引導' : 'Gemini 樹洞溫暖陪伴'
+      }`,
+    isLiveAI: true,
+  };
 }
 
 function buildVisionMockReply(

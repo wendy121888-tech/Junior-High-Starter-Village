@@ -13,6 +13,7 @@
     "deploy": "gh-pages -d dist"
   },
   "dependencies": {
+    "@google/genai": "^3.9.0",
     "@google/generative-ai": "^0.24.1",
     "chart.js": "^4.4.8",
     "lucide-react": "^0.483.0",

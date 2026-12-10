@@ -20,6 +20,18 @@ npm run dev
 npm run build
 ```
 
+## 即時對話 API（`api/chat.js`）
+談心室已改由伺服器端的 `api/chat.js` 呼叫 `gemini-2.5-flash`，並帶入最近 20 則對話歷史。金鑰只放在伺服器環境變數 `GEMINI_API_KEY`，不會打包進前端：
+
+```bash
+# .env（本機開發用，請勿提交真實金鑰）
+GEMINI_API_KEY=your-gemini-api-key
+```
+
+- `npm run dev` 與 `npm run preview` 會透過 Vite 中介層直接提供 `/api/chat`，可直接在談心室測試即時回覆。
+- 部署到 Vercel 時，`api/chat.js` 會自動成為 Serverless Function；請在 Vercel 專案設定加入 `GEMINI_API_KEY`。
+- GitHub Pages 只能托管靜態檔案，無法執行 `api/chat.js`；若部署在 GitHub Pages，談心室需要另外指定 API 主機。
+
 ## GitHub Pages 部署
 - 已於 `vite.config.ts` 設定 `base: '/Junior-High-Starter-Village/'`。
 - 已內建 `.github/workflows/deploy.yml`（推送至 `main` 分支即自動建置與部署），也可使用 `npm run deploy` 手動部署至 `gh-pages` 分支。
