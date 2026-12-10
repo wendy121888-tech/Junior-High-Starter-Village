@@ -36,6 +36,7 @@ const MentorAvatar: React.FC<MentorAvatarProps> = ({
       className={`mentor-avatar mentor-artstyle-webtoon mentor-avatar-${state} mentor-avatar-${mentorId}`}
       data-avatar="scholar"
       data-state={state}
+      data-mode={state}
       data-emotion={emotion}
       aria-hidden="true"
     >

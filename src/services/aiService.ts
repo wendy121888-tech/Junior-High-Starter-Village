@@ -16,6 +16,15 @@ export interface CompanionReplyResult {
   isLiveAI: boolean;
 }
 
+export interface VisionSceneResult {
+  summary: string;
+  caution: string;
+  actions: string[];
+  isLiveAI: boolean;
+}
+
+export type VisionSceneExample = 'schedule' | 'exam' | 'contact';
+
 const GEMINI_MODEL = 'gemini-2.5-flash';
 
 function buildMockSocraticReply(input: string): CompanionReplyResult {
@@ -211,6 +220,111 @@ ${recentContext || '（新對話開始）'}
       ...fallback,
       hintTag: `${fallback.hintTag}（API 連線異常，已自動切換離線演示）`,
     };
+  }
+}
+
+function buildVisionMockReply(
+  example: VisionSceneExample
+): VisionSceneResult {
+  if (example === 'exam') {
+    return {
+      isLiveAI: false,
+      summary: '這張是段考／小考卷情境，重點是考試科目、考試範圍與本次必做題型。',
+      caution: '不要只看分數；要特別留意錯題旁的老師批注、補考或訂正期限，也別把「範圍」和「複習進度」混在一起。',
+      actions: [
+        '把 3 題以上答錯或不熟的題型標記起來。',
+        '確認考卷上的訂正頁數、繳交日期與老師要求。',
+        '安排 20 分鐘重做一次，寫下每題的解題關鍵。',
+      ],
+    };
+  }
+
+  if (example === 'contact') {
+    return {
+      isLiveAI: false,
+      summary: '這張是聯絡簿／通知單情境，重點是繳交事項、截止日期和需要家長確認的內容。',
+      caution: '最容易漏掉的是「繳交日期、簽名欄、費用或附件」；通知單通常會同時寫實體繳交和線上回覆，別只看其中一種。',
+      actions: [
+        '確認通知上的截止日，並提前一天設定提醒。',
+        '補齊家長簽名、回條或相關附件。',
+        '把繳交方式和攜帶物品寫進每天的待辦清單。',
+      ],
+    };
+  }
+
+  return {
+    isLiveAI: false,
+    summary: '這張是國中新生課表情境，重點是每日科目、上課時間和需要提前準備的工具。',
+    caution: '不要只記科目名稱；要特別看節次、特別教室、社團或午休調整，並確認隔天要帶哪些課本與用具。',
+    actions: [
+      '把明天的科目依節次抄成一行待辦。',
+      '把需要的課本、作業與美術／自然用品放進書包。',
+      '檢查特別教室或社團時間，提前 10 分鐘出門。',
+    ],
+  };
+}
+
+export async function getVisionSceneReply(
+  example: VisionSceneExample,
+  imageBase64?: string,
+  mimeType?: string,
+  apiKey?: string
+): Promise<VisionSceneResult> {
+  const trimmedKey = apiKey?.trim();
+
+  if (!trimmedKey) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return buildVisionMockReply(example);
+  }
+
+  try {
+    const genAI = new GoogleGenerativeAI(trimmedKey);
+    const model = genAI.getGenerativeModel({
+      model: GEMINI_MODEL,
+      generationConfig: { responseMimeType: 'application/json' },
+    });
+    const mentor = MENTORS[DEFAULT_MENTOR_ID];
+    const prompt = `你是「國中新手村」的國三學長姐「${mentor.name}」。請解析七年級新生提供的課表、考卷、聯絡簿、通知單或校園環境照片。
+
+輸出純 JSON，Schema 必須嚴格符合：
+{
+  "summary": "一句話照片情境摘要，列出重要時間、科目、數字或重點。",
+  "caution": "國一新生最容易忽略或搞錯的細節。",
+  "actions": ["1～3個簡單可做的準備步驟"]
+}
+
+規則：
+1. 使用繁體中文與台灣國中用語。
+2. 只根據可確認的畫面資訊，不確定就寫「無法確認」。
+3. 語氣溫暖直接，像國三學長姐。
+4. 行動清單最多 3 個，每項都能立刻做。
+情境提示：${example === 'schedule' ? '課表' : example === 'exam' ? '考卷' : '聯絡簿／通知單'}。`;
+
+    const parts: Array<string | { inlineData: { data: string; mimeType: string } }> = [
+      prompt,
+    ];
+    if (imageBase64 && mimeType) {
+      parts.push({ inlineData: { data: imageBase64, mimeType } });
+    }
+
+    const result = await model.generateContent(parts);
+    const parsed = JSON.parse(result.response.text()) as {
+      summary?: string;
+      caution?: string;
+      actions?: string[];
+    };
+
+    return {
+      summary: parsed.summary?.trim() || '無法確認照片中的關鍵資訊。',
+      caution: parsed.caution?.trim() || '請補拍清楚完整的畫面，再確認細節。',
+      actions: Array.isArray(parsed.actions)
+        ? parsed.actions.filter((action) => action.trim()).slice(0, 3)
+        : ['確認照片中的日期、科目與繳交方式。'],
+      isLiveAI: true,
+    };
+  } catch (error) {
+    console.warn('Gemini vision scene fallback to mock:', error);
+    return buildVisionMockReply(example);
   }
 }
 
