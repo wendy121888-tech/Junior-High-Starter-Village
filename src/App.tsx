@@ -3,7 +3,6 @@ import { AICompanion } from './components/AICompanion';
 import { ApiKeyModal } from './components/ApiKeyModal';
 import { Navbar } from './components/Navbar';
 import { StudentDashboard } from './components/StudentDashboard';
-import { SystemDynamics } from './components/SystemDynamics';
 import { WeeklyReport } from './components/WeeklyReport';
 import {
   INITIAL_MICRO_TASKS,
@@ -212,8 +211,6 @@ export function App() {
             apiKey={apiKey}
           />
         )}
-
-        {activeTab === 'dynamics' && <SystemDynamics />}
       </main>
 
       <footer className="border-t border-[var(--border-soft)] bg-[var(--bg-card)] py-4 text-center text-xs leading-relaxed text-[var(--text-muted)]">

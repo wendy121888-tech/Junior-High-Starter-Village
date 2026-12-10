@@ -69,4 +69,4 @@ export interface WeeklyReportData {
   };
 }
 
-export type AppTab = 'dashboard' | 'companion' | 'report' | 'dynamics';
+export type AppTab = 'dashboard' | 'companion' | 'report';

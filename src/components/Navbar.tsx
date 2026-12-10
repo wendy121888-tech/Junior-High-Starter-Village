@@ -4,7 +4,6 @@ import {
   HeartHandshake,
   KeyRound,
   MessageCircleHeart,
-  Network,
   Sparkles,
 } from 'lucide-react';
 import { AppTab } from '../types/village';
@@ -42,12 +41,6 @@ const TABS: {
     label: 'AI 溫暖週報',
     shortLabel: '溫暖週報',
     icon: HeartHandshake,
-  },
-  {
-    id: 'dynamics',
-    label: '系統動力學模型',
-    shortLabel: '系統模型',
-    icon: Network,
   },
 ];
 
