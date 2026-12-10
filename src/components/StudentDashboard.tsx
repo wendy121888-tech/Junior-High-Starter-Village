@@ -60,8 +60,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 }) => {
   const [customText, setCustomText] = useState('');
   const [customDim, setCustomDim] = useState<RadarDimensionKey>('comprehension');
+  const [justAdded, setJustAdded] = useState(false);
 
   const completedCount = tasks.filter((t) => t.completed).length;
+  const allDone = tasks.length > 0 && completedCount === tasks.length;
 
   const totalGrowth = useMemo(() => {
     return DIMENSIONS.reduce(
@@ -77,26 +79,33 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     return '剛踏入村莊的勇者';
   }, [level]);
 
+  const topGrowthDim = useMemo(() => {
+    return DIMENSIONS.map((d) => ({
+      ...d,
+      delta: Math.max(0, scores[d.key] - baselineScores[d.key]),
+    })).sort((a, b) => b.delta - a.delta)[0];
+  }, [scores, baselineScores]);
+
   const radarData = useMemo(
     () => ({
-      labels: DIMENSIONS.map((d) => d.label),
+      labels: DIMENSIONS.map((d) => d.shortLabel),
       datasets: [
         {
           label: '今天的自己',
           data: DIMENSIONS.map((d) => scores[d.key]),
-          backgroundColor: 'rgba(46, 111, 94, 0.35)',
+          backgroundColor: 'rgba(46, 111, 94, 0.28)',
           borderColor: '#2E6F5E',
           borderWidth: 2.5,
           pointBackgroundColor: '#2E6F5E',
           pointBorderColor: '#FFFFFF',
           pointBorderWidth: 2,
-          pointRadius: 4.5,
+          pointRadius: 4,
           pointHoverRadius: 6,
         },
         {
-          label: '昨日的自己（基準線）',
+          label: '昨天的基準線',
           data: DIMENSIONS.map((d) => baselineScores[d.key]),
-          backgroundColor: 'rgba(217, 119, 54, 0.25)',
+          backgroundColor: 'rgba(217, 119, 54, 0.16)',
           borderColor: '#D97736',
           borderWidth: 2,
           borderDash: [5, 5],
@@ -115,10 +124,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       maintainAspectRatio: false,
       scales: {
         r: {
-          min: 30,
+          min: 20,
           max: 100,
           ticks: {
-            stepSize: 15,
+            stepSize: 20,
             display: false,
           },
           grid: {
@@ -128,10 +137,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             color: '#E6E2D8',
           },
           pointLabels: {
-            color: '#646A73',
+            color: '#5B5F66',
+            padding: 8,
             font: {
               family: "'Noto Sans TC', sans-serif",
-              size: 12,
+              size: 11,
               weight: 700,
             },
           },
@@ -142,7 +152,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           position: 'bottom',
           labels: {
             usePointStyle: true,
-            padding: 18,
+            pointStyle: 'circle',
+            padding: 14,
+            boxWidth: 8,
+            boxHeight: 8,
             color: '#646A73',
             font: {
               family: "'Noto Sans TC', sans-serif",
@@ -155,6 +168,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           backgroundColor: 'rgba(41, 37, 36, 0.92)',
           padding: 10,
           cornerRadius: 10,
+          callbacks: {
+            label: (ctx) => {
+              const label = ctx.dataset.label ?? '';
+              const value = typeof ctx.raw === 'number' ? ctx.raw : 0;
+              return `${label}：${value} 分`;
+            },
+          },
         },
       },
     }),
@@ -163,51 +183,65 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   const handleSubmitCustom = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customText.trim()) return;
-    onAddCustomProgress(customText.trim(), customDim);
+    const trimmed = customText.trim();
+    if (!trimmed) return;
+    onAddCustomProgress(trimmed, customDim);
     setCustomText('');
+    setJustAdded(true);
+    window.setTimeout(() => setJustAdded(false), 1800);
   };
+
+  const xpPercent = Math.min(100, Math.round((xp / Math.max(1, nextLevelXp)) * 100));
 
   return (
     <div className="space-y-6">
       {/* Top RPG Adventurer Banner */}
       <section className="relative overflow-hidden rounded-3xl border border-[var(--border-warm)] bg-morning-wash p-5 shadow-xs sm:p-6">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <div className="space-y-1.5">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div className="space-y-2">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold text-[var(--color-accent)]">
               <Shield className="h-3.5 w-3.5" />
               <span>零班級排名保護啟動中・只跟昨天的自己比</span>
             </div>
-            <h2 className="text-xl font-extrabold text-stone-800 sm:text-2xl">
+            <h2 className="text-xl font-extrabold leading-snug text-stone-800 sm:text-2xl">
               早安，冒險者！今天是「{adventurerTitle}」的微進步之旅
             </h2>
-            <p className="text-sm text-stone-600">
-              不需要一次成為滿分超人，每勾選一個微任務，你的新手村雷達圖就會溫柔地長大一點點。
+            <p className="max-w-2xl text-sm leading-relaxed text-stone-600">
+              不用一次變滿分超人。每完成一個小任務、記下一個小努力，你的雷達圖就會溫柔長大一點點。
             </p>
+            {topGrowthDim && topGrowthDim.delta > 0 && (
+              <p className="text-xs font-semibold text-[var(--color-primary)]">
+                今天最亮的亮點：{topGrowthDim.label} 已經比昨天 +{topGrowthDim.delta} 分，繼續保持這個節奏就很棒。
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-4 py-2.5 shadow-xs">
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-stretch">
+            <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-4 py-3 shadow-xs">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-500">
                 <Flame className="h-4 w-4 text-[var(--color-warm-amber)]" />
                 <span>今日累積微成長</span>
               </div>
-              <div className="mt-0.5 text-xl font-extrabold text-[var(--color-warm-orange)]">
-                +{totalGrowth} <span className="text-xs font-bold text-stone-500">點</span>
+              <div className="mt-1 text-2xl font-extrabold text-[var(--color-warm-orange)]">
+                +{totalGrowth}
+                <span className="ml-1 text-xs font-bold text-stone-500">點</span>
               </div>
+              <p className="mt-1 text-[11px] text-stone-500">比昨天更前進的總分</p>
             </div>
 
-            <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-4 py-2.5 shadow-xs">
+            <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-4 py-3 shadow-xs">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-500">
                 <Award className="h-4 w-4 text-[var(--color-warm-amber)]" />
                 <span className="text-[var(--color-warm-orange)]">等級 Lv.{level}</span>
               </div>
-              <div className="mt-1 h-2 w-28 overflow-hidden rounded-full bg-[var(--border-soft)]">
+              <div className="mt-2 h-2.5 w-full min-w-[120px] overflow-hidden rounded-full bg-[var(--border-soft)]">
                 <div
                   className="h-full rounded-full bg-[var(--color-primary)] transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.round((xp / nextLevelXp) * 100))}%` }}
+                  style={{ width: `${xpPercent}%` }}
+                  aria-label={`經驗值 ${xpPercent}%`}
                 />
               </div>
+              <p className="mt-1 text-[11px] text-stone-500">EXP {xp} / {nextLevelXp}</p>
             </div>
           </div>
         </div>
@@ -218,25 +252,29 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {/* Left: Micro Tasks + Quick Win Logger */}
         <div className="space-y-6 lg:col-span-6">
           <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-extrabold text-stone-800">
-                  每日微任務打卡
-                </h3>
-                <p className="text-xs text-stone-500">
-                  已完成 {completedCount} / {tasks.length} 項・點擊即可即時更新雷達圖
+                <h3 className="text-lg font-extrabold text-stone-800">每日微任務打卡</h3>
+                <p className="mt-1 text-xs leading-relaxed text-stone-500">
+                  已完成 {completedCount} / {tasks.length} 項。點一下就能記錄進度，雷達圖會即時更新。
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onResetDemo}
-                className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] cursor-pointer"
-                title="重置今日任務狀態"
+                className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] cursor-pointer"
+                title="把任務和紀錄恢復成範例狀態"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>重置範例</span>
               </button>
             </div>
+
+            {allDone && (
+              <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                太棒了！今天的微任務都完成了。你可以再記一件「小進步」，或去看看溫暖週報怎麼把努力翻譯給家人。
+              </div>
+            )}
 
             <div className="mt-4 space-y-2.5">
               {tasks.map((task) => {
@@ -245,6 +283,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   <button
                     key={task.id}
                     type="button"
+                    aria-pressed={task.completed}
+                    aria-label={`${task.completed ? '取消完成' : '完成'}任務：${task.title}`}
                     onClick={() => onToggleTask(task.id)}
                     className={`group flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition cursor-pointer ${
                       task.completed
@@ -260,24 +300,25 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
                         <span
-                          className={`text-sm font-bold ${
+                          className={`text-sm font-bold leading-snug ${
                             task.completed
-                              ? 'text-[var(--color-primary)] line-through decoration-[var(--color-primary)]/50'
+                              ? 'text-[var(--color-primary)] line-through decoration-[var(--color-primary)]/40'
                               : 'text-[var(--text-main)]'
                           }`}
                         >
                           {task.title}
                         </span>
                         <span
-                          className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${dim.bgClass} ${dim.textClass} ${dim.borderClass}`}
+                          className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold ${dim.bgClass} ${dim.textClass} ${dim.borderClass}`}
                         >
                           {dim.shortLabel} +{task.points}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-stone-500">
-                        {task.description}
+                      <p className="mt-1 text-xs leading-relaxed text-stone-500">{task.description}</p>
+                      <p className="mt-2 text-[11px] font-medium text-stone-400">
+                        {task.completed ? '已記錄這一步，做得很好' : '點擊打卡，為今天的自己加一分'}
                       </p>
                     </div>
                   </button>
@@ -292,35 +333,44 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <Sparkles className="h-4 w-4 text-[var(--color-accent)]" />
               <span>記下一件「今日小進步」</span>
             </h3>
-            <p className="mt-1 text-xs text-stone-500">
-              例如：自己訂正完英文小考錯題、沒有因為社團晚回家就放棄睡覺
+            <p className="mt-1 text-xs leading-relaxed text-stone-500">
+              小到「把英文單字多看一遍」也算。重點是看見自己的努力，不是跟別人比。
             </p>
 
-            <form onSubmit={handleSubmitCustom} className="mt-3.5 space-y-3">
-              <input
-                type="text"
-                value={customText}
-                onChange={(e) => setCustomText(e.target.value)}
-                placeholder="輸入今天比昨天多前進的一小步..."
-                className="w-full rounded-xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-3.5 py-2.5 text-sm text-[var(--text-main)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15"
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <label
-                    htmlFor="dim-select"
-                    className="text-xs font-bold text-stone-600"
-                  >
-                    對應能力：
+            <form onSubmit={handleSubmitCustom} className="mt-4 space-y-3">
+              <div>
+                <label htmlFor="custom-progress" className="mb-1.5 block text-xs font-bold text-stone-600">
+                  我今天的一小步
+                </label>
+                <input
+                  id="custom-progress"
+                  type="text"
+                  value={customText}
+                  onChange={(e) => setCustomText(e.target.value)}
+                  maxLength={60}
+                  placeholder="例如：今天上課有把不懂的地方圈起來問同學"
+                  className="w-full rounded-xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-3.5 py-2.5 text-sm text-[var(--text-main)] outline-none transition placeholder:text-stone-400 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15"
+                />
+                <div className="mt-1 flex justify-between text-[11px] text-stone-400">
+                  <span>寫具體一點，未來回看會更有感</span>
+                  <span>{customText.trim().length}/60</span>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <label htmlFor="dim-select" className="mb-1.5 block text-xs font-bold text-stone-600">
+                    這一步屬於哪個能力
                   </label>
                   <select
                     id="dim-select"
                     value={customDim}
                     onChange={(e) => setCustomDim(e.target.value as RadarDimensionKey)}
-                    className="rounded-xl border border-[var(--border-soft)] bg-white px-2.5 py-1.5 text-xs font-semibold text-[var(--text-main)] outline-none focus:border-[var(--color-primary)]"
+                    className="w-full rounded-xl border border-[var(--border-soft)] bg-white px-3 py-2.5 text-sm font-medium text-[var(--text-main)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15"
                   >
                     {DIMENSIONS.map((d) => (
                       <option key={d.key} value={d.key}>
-                        {d.label} (+4)
+                        {d.label}（+4 分）
                       </option>
                     ))}
                   </select>
@@ -329,10 +379,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <button
                   type="submit"
                   disabled={!customText.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer sm:self-end"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>記錄並升級雷達圖</span>
+                  <span>{justAdded ? '已記錄！' : '記錄這個小進步'}</span>
                 </button>
               </div>
             </form>
@@ -342,48 +392,55 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {/* Right: Radar Chart + Dimension Breakdown + Logs */}
         <div className="space-y-6 lg:col-span-6">
           <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <h3 className="flex items-center gap-2 text-lg font-extrabold text-stone-800">
                   <TrendingUp className="h-5 w-5 text-[var(--color-primary)]" />
                   <span>個人微進步雷達圖</span>
                 </h3>
-                <p className="text-xs text-stone-500">
-                  綠色實線是今天的你，橘色虛線是昨天的自己
+                <p className="mt-1 text-xs leading-relaxed text-stone-500">
+                  <span className="font-semibold text-[var(--color-primary)]">綠色實線</span>是今天的你，
+                  <span className="font-semibold text-[var(--color-accent)]">橘色虛線</span>是昨天的基準線。
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onGoToReport}
-                className="rounded-xl border border-[var(--border-soft)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--text-main)] transition hover:bg-[var(--accent-soft)] cursor-pointer"
+                className="inline-flex items-center justify-center rounded-xl border border-[var(--border-soft)] bg-white px-3 py-2 text-xs font-bold text-[var(--text-main)] transition hover:bg-[var(--accent-soft)] cursor-pointer"
               >
-                匯出給爸媽的溫暖週報 →
+                看本週溫暖週報 →
               </button>
             </div>
 
-            <div className="mt-3 h-72 w-full sm:h-80">
-              <Radar data={radarData} options={radarOptions} />
+            <div className="mt-4 rounded-2xl border border-[var(--border-soft)] bg-[linear-gradient(180deg,#FCFCFA_0%,#FFFFFF_100%)] px-2 py-3 sm:px-4">
+              <div className="h-[280px] w-full sm:h-[340px]">
+                <Radar data={radarData} options={radarOptions} />
+              </div>
             </div>
 
+            <p className="mt-3 text-[11px] leading-relaxed text-stone-500">
+              小提醒：每個向度滿分 100 分，這張圖只用來看「自己的變化」，不是拿來跟同學比較。
+            </p>
+
             {/* 5 Dimension Score Cards */}
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
               {DIMENSIONS.map((d) => {
                 const current = scores[d.key];
                 const delta = current - baselineScores[d.key];
+                const capped = current >= 100;
                 return (
                   <div
                     key={d.key}
-                    className={`rounded-2xl border p-2.5 text-center ${d.bgClass} ${d.borderClass}`}
+                    className={`rounded-2xl border p-3 text-center ${d.bgClass} ${d.borderClass}`}
                   >
-                    <div className={`text-[11px] font-bold ${d.textClass}`}>
-                      {d.shortLabel}
+                    <div className={`text-[11px] font-bold ${d.textClass}`}>{d.shortLabel}</div>
+                    <div className="mt-1 text-xl font-extrabold text-stone-800">{current}</div>
+                    <div className={`mt-0.5 text-[11px] font-bold ${delta > 0 ? 'text-[var(--color-primary)]' : 'text-stone-500'}`}>
+                      {delta > 0 ? `比昨天 +${delta}` : '跟昨天一樣穩'}
                     </div>
-                    <div className="mt-1 text-lg font-extrabold text-stone-800">
-                      {current}
-                    </div>
-                    <div className="text-[11px] font-bold text-[var(--color-primary)]">
-                      {delta > 0 ? `較昨日 +${delta}` : '維持穩定'}
-                    </div>
+                    <p className="mt-1 text-[10px] leading-snug text-stone-500">
+                      {capped ? '已到滿分，維持就很棒' : d.description}
+                    </p>
                   </div>
                 );
               })}
@@ -392,33 +449,47 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
           {/* Progress Log */}
           <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
-            <h3 className="text-base font-extrabold text-stone-800">
-              冒險日誌（你的努力軌跡）
-            </h3>
-            <div className="mt-3 max-h-56 space-y-2.5 overflow-y-auto pr-1">
-              {logs.map((entry) => {
-                const dim = DIMENSION_MAP[entry.dimension];
-                return (
-                  <div
-                    key={entry.id}
-                    className="flex items-start justify-between gap-3 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-3.5 py-2.5"
-                  >
-                    <div>
-                      <p className="text-xs font-semibold text-stone-700 sm:text-sm">
-                        {entry.text}
-                      </p>
-                      <span className="text-[11px] text-stone-400">
-                        {entry.timestamp}
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-extrabold text-stone-800">冒險日誌：你的努力軌跡</h3>
+                <p className="mt-1 text-xs text-stone-500">每一筆小紀錄，都是之後溫暖週報的素材。</p>
+              </div>
+              <span className="rounded-full bg-[var(--bg-page)] px-2.5 py-1 text-[11px] font-semibold text-stone-500">
+                共 {logs.length} 筆
+              </span>
+            </div>
+
+            <div className="mt-3 max-h-64 space-y-2.5 overflow-y-auto pr-1">
+              {logs.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[var(--border-soft)] bg-[var(--bg-page)] px-4 py-6 text-center">
+                  <p className="text-sm font-semibold text-stone-700">還沒有紀錄，也沒關係</p>
+                  <p className="mt-1 text-xs leading-relaxed text-stone-500">
+                    從一個最小的任務開始就好。完成後，這裡會留下你努力的足跡。
+                  </p>
+                </div>
+              ) : (
+                logs.map((entry) => {
+                  const dim = DIMENSION_MAP[entry.dimension];
+                  return (
+                    <div
+                      key={entry.id}
+                      className="flex items-start justify-between gap-3 rounded-2xl border border-[var(--border-soft)] bg-white px-3.5 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold leading-relaxed text-stone-700">{entry.text}</p>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-400">
+                          <span>{entry.timestamp}</span>
+                          <span aria-hidden="true">•</span>
+                          <span>{entry.source === 'task' ? '任務打卡' : entry.source === 'ai' ? 'AI 陪伴加分' : '自己記錄'}</span>
+                        </div>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${dim.bgClass} ${dim.textClass}`}>
+                        {dim.shortLabel} +{entry.points}
                       </span>
                     </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${dim.bgClass} ${dim.textClass}`}
-                    >
-                      {dim.shortLabel} +{entry.points}
-                    </span>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
