@@ -55,19 +55,19 @@ function isObviouslyInvalid(text) {
 }
 
 function buildPrompt(text) {
-  return `你是「國中新手村」的微進步紀錄審核員，負責判斷國一學生輸入的一小步是否為真實、具體、與學習/生活成長相關的內容，並分類到最適合的能力。
+  return `你是「國中新手村」審核員。判斷國一學生輸入是否為真實、具體、與學習/生活成長相關的小進步，並分類能力。
 
-可選能力（ability 只能輸出以下其中一個 key）：
-- time：時間掌控力（作息安排、時間分配、提早準備、不拖延）
-- comprehension：觀念理解度（弄懂觀念、訂正錯題、理解課文/公式）
-- homework：作業穩定度（完成作業、整理書包/聯絡簿、準時繳交）
-- resilience：情緒韌性（調適情緒、深呼吸、面對挫折仍嘗試）
-- social：社交探索力（主動詢問、與同學/老師互動、參與合作）
+能力 key（只能選一個）：
+- time：時間掌控力
+- comprehension：觀念理解度
+- homework：作業穩定度
+- resilience：情緒韌性
+- social：社交探索力
 
-防洗分規則（務必嚴格執行）：
-- 若內容是亂碼、純數字、無意義字串、敷衍字眼、與學習/生活成長無關、或過於空泛無法判斷為實際行動，判定為無效。
-- 無效時：valid=false, ability="none", points=0, feedback 要溫暖、簡短地引導學生寫出具體做了什麼（1 句）。
-- 有效時：valid=true, ability=最適合的單一 key, points=4, feedback 給一句簡短肯定（1 句，繁體中文）。
+規則：
+- 亂碼/純數字/敷衍/無關/太空泛 => 無效。
+- 無效：valid=false, ability="none", points=0, feedback 用 1 句溫暖引導（20字內）。
+- 有效：valid=true, ability=最適合key, points=4, feedback 用 1 句簡短肯定（20字內，繁體中文）。
 
 學生輸入：「${text}」`;
 }

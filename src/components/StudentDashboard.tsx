@@ -286,23 +286,23 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   return (
     <div className="space-y-6">
       {/* Top RPG Adventurer Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-[var(--border-warm)] bg-morning-wash p-5 shadow-xs sm:p-6">
+      <section className="relative overflow-hidden rounded-3xl border border-[var(--border-warm)] bg-morning-wash p-6 shadow-xs sm:p-7">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold text-[var(--color-accent)]">
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-bold text-[var(--color-accent)]">
               <Shield className="h-3.5 w-3.5" />
-              <span>零班級排名保護啟動中・只跟昨天的自己比</span>
+              <span>🛡️ 只跟昨天的自己比</span>
             </div>
-            <h2 className="text-xl font-extrabold leading-snug text-stone-800 sm:text-2xl">
-              早安，冒險者！今天是「{adventurerTitle}」的微進步之旅
+            <h2 className="text-2xl font-extrabold leading-snug text-stone-800 sm:text-3xl">
+              早安冒險者！今天也來收集微進步 ✨
             </h2>
-            <p className="max-w-2xl text-sm leading-relaxed text-stone-600">
-              不用一次變滿分超人。每完成一個小任務、記下一個小努力，你的雷達圖就會溫柔長大一點點。
+            <p className="max-w-2xl text-[16px] leading-relaxed text-stone-600">
+              完成一個小任務，你的能力值就會 +UP！
             </p>
             {topGrowthDim && topGrowthDim.delta > 0 && (
-              <p className="text-xs font-semibold text-[var(--color-primary)]">
-                今天最亮的亮點：{topGrowthDim.label} 已經比昨天 +{topGrowthDim.delta} 分，繼續保持這個節奏就很棒。
-              </p>
+              <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-700">
+                🌟 今日亮點：{topGrowthDim.shortLabel} +{topGrowthDim.delta}
+              </span>
             )}
           </div>
 
@@ -341,13 +341,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Micro Tasks + Quick Win Logger */}
         <div className="space-y-6 lg:col-span-6">
-          <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
+          <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-6 shadow-xs sm:p-7">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-extrabold text-stone-800">每日微任務打卡</h3>
-                <p className="mt-1 text-xs leading-relaxed text-stone-500">
-                  已完成 {completedCount} / {tasks.length} 項。點一下就能記錄進度，雷達圖會即時更新。
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-xl font-extrabold text-stone-800">🎯 今日任務</h3>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700">已完成 {completedCount}/{tasks.length}</span>
+                </div>
+                <p className="mt-2 text-[15px] leading-relaxed text-stone-600">點一下打卡，能力值立刻 +UP！</p>
               </div>
               <button
                 type="button"
@@ -401,9 +402,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           {task.title}
                         </span>
                         <span
-                          className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold ${dim.bgClass} ${dim.textClass} ${dim.borderClass}`}
+                          className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${dim.bgClass} ${dim.textClass} ${dim.borderClass}`}
                         >
-                          {dim.shortLabel} +{task.points}
+                          {dim.shortLabel} +{task.points} EXP
                         </span>
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-stone-500">{task.description}</p>
@@ -418,18 +419,21 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
 
           {/* Custom Micro-Progress Form */}
-          <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
-            <h3 className="flex items-center gap-2 text-base font-extrabold text-[var(--text-main)]">
-              <Sparkles className="h-4 w-4 text-[var(--color-accent)]" />
-              <span>記下一件「今日小進步」</span>
-            </h3>
-            <p className="mt-1 text-xs leading-relaxed text-stone-500">
-              小到「把英文單字多看一遍」也算。重點是看見自己的努力，不是跟別人比。
+          <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-6 shadow-xs sm:p-7">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="flex items-center gap-2 text-lg font-extrabold text-[var(--text-main)]">
+                <Sparkles className="h-5 w-5 text-[var(--color-accent)]" />
+                <span>記下一件「今日小進步」</span>
+              </h3>
+              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-extrabold text-amber-700">📝 +4 EXP</span>
+            </div>
+            <p className="mt-2 text-[15px] leading-relaxed text-stone-600">
+              寫一件今天做到的小事（10～30 字），累積你的專屬能力值！
             </p>
 
             <form onSubmit={handleSubmitCustom} className="mt-4 space-y-3">
               <div>
-                <label htmlFor="custom-progress" className="mb-1.5 block text-xs font-bold text-stone-600">
+                <label htmlFor="custom-progress" className="mb-2 block text-sm font-bold text-stone-700">
                   我今天的一小步
                 </label>
                 <input
@@ -441,26 +445,22 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     if (aiFeedback) setAiFeedback(null);
                   }}
                   maxLength={60}
-                  placeholder="例如：今天上課有把不懂的地方圈起來問同學"
-                  className="w-full rounded-xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-3.5 py-2.5 text-sm text-[var(--text-main)] outline-none transition placeholder:text-stone-400 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15"
+                  placeholder="例：我今天整理了英文單字 10 分鐘"
+                  className="w-full rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-4 py-3 text-[16px] text-[var(--text-main)] outline-none transition placeholder:text-stone-400 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15"
                 />
-                <div className="mt-1 flex justify-between text-[11px] text-stone-400">
-                  <span>寫具體一點，未來回看會更有感</span>
+                <div className="mt-2 flex justify-between text-xs text-stone-500">
+                  <span>💡 寫具體一點，AI 更好判斷</span>
                   <span>{customText.trim().length}/60</span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-page)] px-3.5 py-3">
-                <p className="text-xs font-bold text-stone-700">AI 自動辨識能力（防洗分機制）</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-stone-500">
-                  送出後由 Gemini AI 自動判斷這一步屬於「時間掌控力 / 觀念理解度 / 作業穩定度 / 情緒韌性 / 社交探索力」。
-                  若內容是亂碼、敷衍或與學習生活無關，將不予加分並給你溫暖引導。
-                </p>
+              <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-page)] px-4 py-3">
+                <p className="text-[15px] font-semibold text-stone-700">✨ 輸入你的小進步，AI 自動幫你對應能力加分！</p>
               </div>
 
               {aiFeedback && (
                 <div
-                  className={`rounded-2xl border px-3.5 py-3 text-sm ${
+                  className={`rounded-2xl border px-4 py-3 text-[15px] ${
                     aiFeedback.type === 'success'
                       ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                       : aiFeedback.type === 'warning'
@@ -471,11 +471,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   aria-live="polite"
                 >
                   {aiFeedback.type === 'success' && aiFeedback.abilityLabel ? (
-                    <p className="font-semibold">
-                      AI 判定：{aiFeedback.abilityLabel} +{aiFeedback.points ?? 4} 分
-                    </p>
+                    <p className="font-bold">🎯 AI 判定：{aiFeedback.abilityLabel} +{aiFeedback.points ?? 4} EXP</p>
                   ) : null}
-                  <p className={aiFeedback.type === 'success' && aiFeedback.abilityLabel ? 'mt-1 text-xs leading-relaxed' : 'text-xs leading-relaxed'}>
+                  <p className={aiFeedback.type === 'success' && aiFeedback.abilityLabel ? 'mt-1 leading-relaxed' : 'leading-relaxed'}>
                     {aiFeedback.text}
                   </p>
                 </div>
@@ -485,10 +483,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <button
                   type="submit"
                   disabled={!customText.trim() || isClassifying}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-5 py-3 text-[15px] font-extrabold text-white shadow-xs transition hover:bg-[var(--color-primary-hover)] hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>{isClassifying ? 'AI 辨識中...' : justAdded ? '已記錄！' : '記錄這個小進步'}</span>
+                  <span>{isClassifying ? 'AI 辨識中...' : justAdded ? '✅ 已記錄！' : '＋ 記錄這個小進步'}</span>
                 </button>
               </div>
             </form>

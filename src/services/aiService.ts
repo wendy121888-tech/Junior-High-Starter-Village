@@ -140,21 +140,16 @@ export async function getVisionSceneReply(
       generationConfig: { responseMimeType: 'application/json' },
     });
     const mentor = MENTORS[DEFAULT_MENTOR_ID];
-    const prompt = `你是「國中新手村」的國三學長姐「${mentor.name}」。請解析七年級新生提供的課表、考卷、聯絡簿、通知單或校園環境照片。
+    const prompt = `你是「國中新手村」國三學長姐「${mentor.name}」。請解析國一新生提供的課表/考卷/聯絡簿/通知單照片。
 
-輸出純 JSON，Schema 必須嚴格符合：
+輸出純 JSON：
 {
-  "summary": "一句話照片情境摘要，列出重要時間、科目、數字或重點。",
-  "caution": "國一新生最容易忽略或搞錯的細節。",
-  "actions": ["1～3個簡單可做的準備步驟"]
+  "summary": "1句重點摘要（30字內）",
+  "caution": "1句避坑提醒（30字內）",
+  "actions": ["1~3個超短可做步驟，每項12字內"]
 }
 
-規則：
-1. 使用繁體中文與台灣國中用語。
-2. 只根據可確認的畫面資訊，不確定就寫「無法確認」。
-3. 語氣溫暖直接，像國三學長姐。
-4. 行動清單最多 3 個，每項都能立刻做。
-情境提示：${example === 'schedule' ? '課表' : example === 'exam' ? '考卷' : '聯絡簿／通知單'}。`;
+規則：繁體中文、像 LINE 提醒、不確定就寫「無法確認」。情境：${example === 'schedule' ? '課表' : example === 'exam' ? '考卷' : '聯絡簿／通知單'}。`;
 
     const parts: Array<string | { inlineData: { data: string; mimeType: string } }> = [
       prompt,
@@ -203,53 +198,50 @@ function buildMockWeeklyReport(
   const totalDelta = deltas.reduce((sum, d) => sum + Math.max(0, d.delta), 0);
 
   const conqueredChallenges = [
-    ...completedTasks.slice(0, 3).map((t) => `完成「${t.title}」，讓「${DIMENSION_MAP[t.dimension].label}」提升 +${t.points} 分`),
+    ...completedTasks.slice(0, 3).map((t) => `✅ 完成「${t.title}」（${DIMENSION_MAP[t.dimension].shortLabel} +${t.points}）`),
     ...logs
       .filter((l) => l.source !== 'task')
       .slice(0, 2)
-      .map((l) => `自主紀錄亮點：${l.text}`),
+      .map((l) => `🌟 我有記下：${l.text}`),
   ];
 
   if (conqueredChallenges.length === 0) {
-    conqueredChallenges.push('踏入新手村並開始覺察自己的學習節奏，這就是改變的第一步！');
+    conqueredChallenges.push('🌱 你已經踏進新手村，這就是很棒的開始！');
   }
 
   const badgeByDim: Record<string, { emoji: string; name: string }> = {
-    time: { emoji: '⏳', name: '時間節奏調音師徽章' },
-    comprehension: { emoji: '🔍', name: '觀念破霧探索者徽章' },
-    homework: { emoji: '📘', name: '穩定守備小騎士徽章' },
-    resilience: { emoji: '🌿', name: '心靈回血療癒師徽章' },
-    social: { emoji: '🤝', name: '新手村結盟夥伴徽章' },
+    time: { emoji: '⏳', name: '時間小達人徽章' },
+    comprehension: { emoji: '🔍', name: '觀念破關徽章' },
+    homework: { emoji: '📘', name: '作業穩穩徽章' },
+    resilience: { emoji: '🌿', name: '情緒回血徽章' },
+    social: { emoji: '🤝', name: '勇敢連結徽章' },
   };
 
-  const badge = badgeByDim[topDim.meta.key] ?? { emoji: '✨', name: '新手村勇氣旅人徽章' };
+  const badge = badgeByDim[topDim.meta.key] ?? { emoji: '✨', name: '新手村勇氣徽章' };
 
   const highlightPoints = [
-    `本週五維度自我成長總計前進了 +${totalDelta} 點（只與昨天的自己比較，不跟他人排名）。`,
-    `最亮眼的突破是「${topDim.meta.label}」（${topDim.score} 分，較昨日基準 +${Math.max(0, topDim.delta)}），其次是「${secondDim.meta.label}」（+${Math.max(0, secondDim.delta)}）。`,
+    `📈 這週總成長 +${totalDelta} 點（只跟昨天比）。`,
+    `🌟 最亮的是「${topDim.meta.label}」+${Math.max(0, topDim.delta)}。`,
     completedTasks.length > 0
-      ? `孩子主動勾選並完成了 ${completedTasks.length} 項日常微任務，展現正在練習為自己的學習節奏負責。`
-      : `孩子願意在忙碌的國一課業中打開工具、誠實檢視自己的身心狀態。`,
+      ? `🎯 你完成了 ${completedTasks.length} 個小任務，超有行動力。`
+      : `🌱 你願意打開新手村看看自己，已經很棒。`,
   ];
 
   const encouragementTemplates: [string, string, string] = [
-    `「這週我看見你在『${topDim.meta.label}』比之前更穩了！上國中科目突然變多真的很辛苦，謝謝你沒有放棄，每天都有一點點自己的小進步。」`,
-    `「這次考完我們先不看名次，你最希望我幫你慶祝哪一個『你自己覺得有弄懂或有撐過去』的小地方？」`,
-    `「我看週報知道你這週很努力在調適作息，今晚早點休息沒關係，不管分數如何，爸媽都很在乎你有沒有好好照顧自己。」`,
+    `「我看到你在『${topDim.meta.label}』有進步，真的很努力。」`,
+    `「我們先不比名次，你最想被肯定哪個小進步？」`,
+    `「這週你很不容易，先休息也沒關係，我挺你。」`,
   ];
 
-  const shareText = `【國中新手村｜本週成長溫暖翻譯機】
-親愛的爸媽，這是我這週在新手村累積的微進步紀錄（只跟昨天的自己比喔 🌱）：
+  const shareText = `【國中新手村｜本週小進步】
+🌱 只跟昨天的自己比
 
-✨ 本週亮點：
-• 獲得徽章：${badge.emoji} ${badge.name}
-• 最明顯的進步：「${topDim.meta.label}」提升至 ${topDim.score} 分（+${Math.max(0, topDim.delta)}）
-• 本週完成：${completedTasks.map((t) => t.title).join('、') || '開始建立每天的小目標紀錄'}
+✨ 本週徽章：${badge.emoji} ${badge.name}
+📈 總成長：+${totalDelta} 點
+🌟 最亮亮點：${topDim.meta.label} +${Math.max(0, topDim.delta)}
+🎯 本週完成：${completedTasks.map((t) => t.title).join('、') || '還在暖身中'}
 
-💬 AI 小光給爸媽的溫暖翻譯：
-升上國一科目變多、考試節奏變快，其實孩子非常在意你們的期待。這週他不是用熬夜硬撐，而是練習用一個個「微任務」穩住自己！
-
-🌷 本週推薦給爸媽的鼓勵句：
+💬 給爸媽的 3 句話：
 1. ${encouragementTemplates[0]}
 2. ${encouragementTemplates[1]}
 3. ${encouragementTemplates[2]}`;
@@ -261,16 +253,16 @@ function buildMockWeeklyReport(
     }),
     isLiveAI: false,
     studentLetter: {
-      title: '給正在努力適應國中的你：一份專屬冒險捷報',
+      title: '你這週有前進，超棒！',
       badgeEmoji: badge.emoji,
       badgeName: badge.name,
-      narrative: `親愛的冒險者，這週辛苦了！從小學跨進「國中新手村」，科目變多、考卷變厚、連社團和補習都擠在一起，能夠每天好好坐下來面對這些變化，其實需要很大的勇氣。這週你的個人雷達圖總共向上推進了 +${totalDelta} 點，特別是在「${topDim.meta.label}」展現了很穩定的成長——不需要一次考一百分，每一次比昨天的自己多前進一小步，都算破關成功！`,
+      narrative: `這週你真的有努力。你在「${topDim.meta.label}」有進步，總成長 +${totalDelta} 點。**不用跟別人比**，每天一小步就很厲害。下週也一起慢慢來！`,
       conqueredChallenges,
-      nextWeekQuest: `下週小任務：試著在覺得快被考試追著跑時，先打開「${secondDim.meta.label}」的小練習，每天只給自己 15 分鐘專注就夠了。`,
+      nextWeekQuest: `🧭 下週小任務：花 10 分鐘練「${secondDim.meta.label}」就好。`,
     },
     parentBridge: {
-      headline: '孩子這週沒說出口的努力，我們幫您翻譯出來了',
-      effortTranslation: `很多國一新生面臨課業難度跳躍時，心裡最害怕的往往是「辜負爸媽的期待」或「被拿去跟同學排名比較」。從這週的微進步紀錄來看，孩子其實一直在暗暗調整自己的節奏——他選擇把壓力拆成小目標（例如${completedTasks[0]?.title ?? '整理作業與調適情緒'}），這正是建立長期自律與自信最珍貴的起點。`,
+      headline: '孩子有努力，我們幫你看見',
+      effortTranslation: `孩子這週有穩穩前進，特別在「${topDim.meta.label}」更有進步。比起分數，更值得看見的是他願意一步步嘗試。`,
       highlightPoints,
       encouragementTemplates,
       shareText,
@@ -311,27 +303,27 @@ export async function generateWeeklyReport(
       recentLogs: logs.slice(0, 5).map((l) => l.text),
     };
 
-    const prompt = `你是「國中新手村」的溫暖教育翻譯官。請根據以下國一學生的本週微進步數據（強調只與自己比較、絕不提班級排名），輸出純 JSON 物件（繁體中文、台灣教育情境）。
+    const prompt = `你是「國中新手村」週報小幫手。根據國一學生本週微進步（只跟自己比，不提排名），輸出純 JSON（繁體中文）。
 學生數據：${JSON.stringify(summaryPayload)}
 
-JSON Schema 必須嚴格符合：
+JSON Schema：
 {
   "studentLetter": {
-    "title": "字串，給學生的信標題",
+    "title": "8~14字短標題",
     "badgeEmoji": "單一 emoji",
-    "badgeName": "RPG風格徽章名稱",
-    "narrative": "120~160字給學生的溫暖肯定信",
-    "conqueredChallenges": ["2~3條本週克服的關卡"],
-    "nextWeekQuest": "1句下週溫柔小任務"
+    "badgeName": "RPG徽章名（8字內）",
+    "narrative": "3~4句、80~120字，像學長姐傳LINE，分段可用**粗體**",
+    "conqueredChallenges": ["2~3條，每條15字內，前面可加emoji"],
+    "nextWeekQuest": "1句短任務（20字內）"
   },
   "parentBridge": {
-    "headline": "給家長的標題",
-    "effortTranslation": "100~140字，將數據翻譯為家長看得見的努力過程",
-    "highlightPoints": ["3條具體觀察亮點"],
+    "headline": "10~16字短標題",
+    "effortTranslation": "2~3句、60~90字，溫暖好讀",
+    "highlightPoints": ["3條，每條18字內"],
     "encouragementTemplates": [
-      "非比較式鼓勵對話範本1（用引號包起來）",
-      "非比較式鼓勵對話範本2（用引號包起來）",
-      "非比較式鼓勵對話範本3（用引號包起來）"
+      "非比較式鼓勵1（20字內，含引號）",
+      "非比較式鼓勵2（20字內，含引號）",
+      "非比較式鼓勵3（20字內，含引號）"
     ]
   }
 }`;
