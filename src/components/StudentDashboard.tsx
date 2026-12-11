@@ -91,6 +91,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     if (level >= 2) return '微光新手旅人';
     return '剛踏入村莊的勇者';
   }, [level]);
+  void adventurerTitle;
 
   const topGrowthDim = useMemo(() => {
     return DIMENSIONS.map((d) => ({
