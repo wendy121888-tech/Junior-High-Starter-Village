@@ -36,6 +36,9 @@ export interface ProgressLogEntry {
   dimension: RadarDimensionKey;
   points: number;
   source: 'task' | 'custom' | 'ai';
+  /** Local calendar date supplied by the student for a completed action. */
+  occurredOn?: string;
+  evidenceOrigin?: 'student_self_report';
 }
 
 export type CompanionMode = 'socratic' | 'treehole';

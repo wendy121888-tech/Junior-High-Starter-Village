@@ -22,6 +22,9 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { DIMENSION_MAP, DIMENSIONS } from '../data/initialData';
+import { TransitionInsightsCard } from './TransitionInsightsCard';
+import { analyzeCompanionTurn } from '../services/transitionInsights/companionIntegration';
+import { isCompletedActionDate, localCalendarDate } from '../services/transitionInsights/actionEvidence';
 import {
   MicroTask,
   ProgressLogEntry,
@@ -40,17 +43,10 @@ interface StudentDashboardProps {
   xp: number;
   nextLevelXp: number;
   onToggleTask: (taskId: string) => void;
-  onAddCustomProgress: (text: string, dimension: RadarDimensionKey, points?: number) => void;
+  onAddCustomProgress: (text: string, dimension: RadarDimensionKey, points?: number, occurredOn?: string) => void;
   onResetDemo: () => void;
   onGoToReport: () => void;
 }
-
-type ClassifyResult = {
-  valid: boolean;
-  ability: string;
-  points: number;
-  feedback: string;
-};
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   scores,
@@ -66,7 +62,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   onGoToReport,
 }) => {
   const [customText, setCustomText] = useState('');
-  const [isClassifying, setIsClassifying] = useState(false);
+  const [occurredOn, setOccurredOn] = useState('');
+  const [confirmedAction, setConfirmedAction] = useState(false);
+  const [localDimension, setLocalDimension] = useState<RadarDimensionKey>('time');
   const [justAdded, setJustAdded] = useState(false);
   const [aiFeedback, setAiFeedback] = useState<{
     type: 'success' | 'error' | 'warning';
@@ -195,91 +193,35 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     []
   );
 
-  const classifyStep = async (text: string): Promise<ClassifyResult> => {
-    const response = await fetch('/api/classify-step', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
-    });
-
-    let payload: unknown = null;
-    try {
-      payload = await response.json();
-    } catch {
-      // ignore JSON parse errors; handled below
-    }
-
-    if (!response.ok) {
-      const message =
-        payload &&
-        typeof payload === 'object' &&
-        'error' in payload &&
-        typeof (payload as { error?: unknown }).error === 'string'
-          ? ((payload as { error: string }).error || 'AI 辨識失敗，請稍後再試。')
-          : 'AI 辨識失敗，請稍後再試。';
-      throw new Error(message);
-    }
-
-    if (!payload || typeof payload !== 'object') {
-      throw new Error('AI 回傳格式異常，請再試一次。');
-    }
-
-    const data = payload as Partial<ClassifyResult>;
-    if (typeof data.valid !== 'boolean' || typeof data.ability !== 'string' || typeof data.feedback !== 'string') {
-      throw new Error('AI 回傳格式異常，請再試一次。');
-    }
-
-    return {
-      valid: data.valid,
-      ability: data.ability,
-      points: typeof data.points === 'number' ? data.points : data.valid ? 4 : 0,
-      feedback: data.feedback,
-    };
-  };
-
-  const handleSubmitCustom = async (e: React.FormEvent) => {
+  const handleSubmitCustom = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = customText.trim();
-    if (!trimmed || isClassifying) return;
-
-    setIsClassifying(true);
-    setAiFeedback(null);
-    try {
-      const result = await classifyStep(trimmed);
-      if (!result.valid) {
-        setAiFeedback({
-          type: 'warning',
-          text: result.feedback || '這次內容看起來不夠具體，試試寫下你實際做的一個小行動。',
-        });
-        return;
-      }
-
-      const dim = DIMENSION_MAP[result.ability as RadarDimensionKey];
-      if (!dim) {
-        setAiFeedback({
-          type: 'error',
-          text: 'AI 無法判定這一步屬於哪個能力，請再描述得更具體一點。',
-        });
-        return;
-      }
-
-      const points = 4;
-      onAddCustomProgress(trimmed, dim.key, points);
-      setCustomText('');
-      setJustAdded(true);
-      setAiFeedback({
-        type: 'success',
-        text: result.feedback || '有看見你願意踏出這一步，這樣就很棒。',
-        abilityLabel: dim.label,
-        points,
-      });
-      window.setTimeout(() => setJustAdded(false), 1800);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'AI 辨識失敗，請稍後再試。';
-      setAiFeedback({ type: 'error', text: message });
-    } finally {
-      setIsClassifying(false);
+    if (!trimmed) return;
+    const safety = analyzeCompanionTurn(trimmed, 'socratic', 'text');
+    if (safety.mode === 'safety') {
+      setAiFeedback({ type: 'warning', text: safety.safetyAlert.guidance });
+      return;
     }
+    const date = occurredOn || localCalendarDate();
+    if (!confirmedAction || !isCompletedActionDate(date)) {
+      setAiFeedback({ type: 'warning', text: '請選擇有效的行動日期，並確認是你已經完成的事。' });
+      return;
+    }
+
+    // The preview uses the student's selected category. The existing network classifier
+    // is intentionally not invoked in this phase, even if an API key has been configured.
+    const dim = DIMENSION_MAP[localDimension];
+    const points = 4;
+    onAddCustomProgress(trimmed, dim.key, points, date);
+    setCustomText('');
+    setOccurredOn('');
+    setConfirmedAction(false);
+    setJustAdded(true);
+    setAiFeedback({
+      type: 'success', text: '已記下你確認完成的小行動。分類與分數只用於原有的遊戲化回饋。',
+      abilityLabel: dim.label, points,
+    });
+    window.setTimeout(() => setJustAdded(false), 1800);
   };
 
   const xpPercent = Math.min(100, Math.round((xp / Math.max(1, nextLevelXp)) * 100));
@@ -429,10 +371,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-extrabold text-amber-700">📝 +4 EXP</span>
             </div>
             <p className="mt-2 text-[15px] leading-relaxed text-stone-600">
-              寫一件今天做到的小事（10～30 字），累積你的專屬能力值！
+              寫下你已經做到的一件小事，也可以補登過去完成的行動。
             </p>
 
-            <form onSubmit={handleSubmitCustom} className="mt-4 space-y-3">
+            <form onSubmit={handleSubmitCustom} className="mt-4 space-y-3 font-sans">
               <div>
                 <label htmlFor="custom-progress" className="mb-2 block text-sm font-bold text-stone-700">
                   我今天的一小步
@@ -443,6 +385,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   value={customText}
                   onChange={(e) => {
                     setCustomText(e.target.value);
+                    setConfirmedAction(false);
                     if (aiFeedback) setAiFeedback(null);
                   }}
                   maxLength={60}
@@ -450,14 +393,29 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   className="w-full rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-4 py-3 text-[16px] text-[var(--text-main)] outline-none transition placeholder:text-stone-400 focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/15"
                 />
                 <div className="mt-2 flex justify-between text-xs text-stone-500">
-                  <span>💡 寫具體一點，AI 更好判斷</span>
+                  <span>請用一句話說明你做了什麼</span>
                   <span>{customText.trim().length}/60</span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-page)] px-4 py-3">
-                <p className="text-[15px] font-semibold text-stone-700">✨ 輸入你的小進步，AI 自動幫你對應能力加分！</p>
+              <div className="flex flex-wrap gap-3 text-sm">
+                <label className="flex flex-col gap-1 font-semibold">行動日期（留空表示今天）
+                  <input type="date" value={occurredOn} max={localCalendarDate()}
+                    onChange={event => { setOccurredOn(event.target.value); setConfirmedAction(false); }}
+                    className="rounded-xl border border-[var(--border-soft)] px-3 py-2" />
+                </label>
+                <label className="flex flex-col gap-1 font-semibold">選擇行動分類
+                  <select value={localDimension} onChange={event => setLocalDimension(event.target.value as RadarDimensionKey)}
+                    className="rounded-xl border border-[var(--border-soft)] px-3 py-2">
+                    {DIMENSIONS.map(dim => <option key={dim.key} value={dim.key}>{dim.label}</option>)}
+                  </select>
+                </label>
               </div>
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" checked={confirmedAction} onChange={event => setConfirmedAction(event.target.checked)} />
+                我確認自己已完成這項行動
+              </label>
+              <p className="text-xs text-[var(--text-muted)]">目前使用本機分類，文字不會送往分類服務。</p>
 
               {aiFeedback && (
                 <div
@@ -472,7 +430,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   aria-live="polite"
                 >
                   {aiFeedback.type === 'success' && aiFeedback.abilityLabel ? (
-                    <p className="font-bold">🎯 AI 判定：{aiFeedback.abilityLabel} +{aiFeedback.points ?? 4} EXP</p>
+                    <p className="font-bold">🎯 行動分類：{aiFeedback.abilityLabel} +{aiFeedback.points ?? 4} EXP</p>
                   ) : null}
                   <p className={aiFeedback.type === 'success' && aiFeedback.abilityLabel ? 'mt-1 leading-relaxed' : 'leading-relaxed'}>
                     {aiFeedback.text}
@@ -483,11 +441,11 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  disabled={!customText.trim() || isClassifying}
+                  disabled={!customText.trim()}
                   className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--color-primary)] px-5 py-3 text-[15px] font-extrabold text-white shadow-xs transition hover:bg-[var(--color-primary-hover)] hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>{isClassifying ? 'AI 辨識中...' : justAdded ? '✅ 已記錄！' : '＋ 記錄這個小進步'}</span>
+                  <span>{justAdded ? '✅ 已記錄！' : '＋ 記錄這個小進步'}</span>
                 </button>
               </div>
             </form>
@@ -552,6 +510,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </div>
           </div>
 
+          <TransitionInsightsCard />
+
           {/* Progress Log */}
           <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
             <div className="flex items-center justify-between gap-2">
@@ -564,7 +524,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               </span>
             </div>
 
-            <div className="mt-3 max-h-64 space-y-2.5 overflow-y-auto pr-1">
+            <div className="mt-3 max-h-64 space-y-2.5 overflow-y-auto pr-1 font-sans">
               {logs.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[var(--border-soft)] bg-[var(--bg-page)] px-4 py-6 text-center">
                   <p className="text-sm font-semibold text-stone-700">還沒有紀錄，也沒關係</p>
@@ -583,7 +543,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       <div className="min-w-0">
                         <p className="text-sm font-semibold leading-relaxed text-stone-700">{entry.text}</p>
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-400">
-                          <span>{entry.timestamp}</span>
+                          <span>{entry.evidenceOrigin === 'student_self_report' && entry.occurredOn
+                            ? entry.occurredOn + ' · 自我確認' : entry.timestamp}</span>
                           <span aria-hidden="true">•</span>
                           <span>{entry.source === 'task' ? '任務打卡' : entry.source === 'ai' ? 'AI 陪伴加分' : '自己記錄'}</span>
                         </div>

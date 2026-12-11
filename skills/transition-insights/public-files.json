@@ -1,0 +1,13 @@
+{
+  "files": [
+    "SKILL.md",
+    "assets/output-contract.schema.json",
+    "examples/sample-cases.json",
+    "public-files.json",
+    "references/bibliography.md",
+    "references/educational-theories.json",
+    "scripts/validate-skill.mjs",
+    "tests/integration-readiness.md",
+    "tests/integration-test-plan.md"
+  ]
+}

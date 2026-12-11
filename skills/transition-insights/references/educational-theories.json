@@ -1,0 +1,612 @@
+{
+  "schemaVersion": "3.0.0",
+  "knowledgeStatus": "bibliographic_and_abstract_verified_no_full_text",
+  "researchPolicy": {
+    "publicAuthorization": "restricted_local_dev_only",
+    "researchDatasetIncluded": false,
+    "forStudentFacingOutput": false,
+    "forParentFacingOutput": false,
+    "publishOrTransmitRestrictedResearch": false
+  },
+  "designNotice": "教育理論與官方架構僅提供支持策略的設計依據。正式規則由本專題制定，使用者回饋須依個人情境，禁止診斷、群體比較與介入成效宣稱。",
+  "citations": [
+    {
+      "citationId": "eccles-1993",
+      "sourceCategory": "original_theory",
+      "apa7": "Eccles, J. S., Midgley, C., Wigfield, A., Buchanan, C. M., Reuman, D., Flanagan, C., & Mac Iver, D. (1993). Development during adolescence: The impact of stage-environment fit on young adolescents' experiences in schools and in families. American Psychologist, 48(2), 90–101. https://doi.org/10.1037/0003-066X.48.2.90",
+      "doiOrUrl": "https://doi.org/10.1037/0003-066X.48.2.90",
+      "verifiedAt": "2026-12-11",
+      "verificationLevel": "abstract_reviewed",
+      "fullTextReviewed": false
+    },
+    {
+      "citationId": "dweck-leggett-1988",
+      "sourceCategory": "original_theory",
+      "apa7": "Dweck, C. S., & Leggett, E. L. (1988). A social-cognitive approach to motivation and personality. Psychological Review, 95(2), 256–273. https://doi.org/10.1037/0033-295X.95.2.256",
+      "doiOrUrl": "https://doi.org/10.1037/0033-295X.95.2.256",
+      "verifiedAt": "2026-12-11",
+      "verificationLevel": "bibliographic_metadata_verified",
+      "fullTextReviewed": false
+    },
+    {
+      "citationId": "bandura-1977",
+      "sourceCategory": "original_theory",
+      "apa7": "Bandura, A. (1977). Self-efficacy: Toward a unifying theory of behavioral change. Psychological Review, 84(2), 191–215. https://doi.org/10.1037/0033-295X.84.2.191",
+      "doiOrUrl": "https://doi.org/10.1037/0033-295X.84.2.191",
+      "verifiedAt": "2026-12-11",
+      "verificationLevel": "abstract_reviewed",
+      "fullTextReviewed": false
+    },
+    {
+      "citationId": "zimmerman-2002",
+      "sourceCategory": "original_theory",
+      "apa7": "Zimmerman, B. J. (2002). Becoming a self-regulated learner: An overview. Theory Into Practice, 41(2), 64–70. https://doi.org/10.1207/s15430421tip4102_2",
+      "doiOrUrl": "https://doi.org/10.1207/s15430421tip4102_2",
+      "verifiedAt": "2026-12-11",
+      "verificationLevel": "bibliographic_metadata_verified",
+      "fullTextReviewed": false
+    },
+    {
+      "citationId": "wood-bruner-ross-1976",
+      "sourceCategory": "original_theory",
+      "apa7": "Wood, D., Bruner, J. S., & Ross, G. (1976). The role of tutoring in problem solving. Journal of Child Psychology and Psychiatry, 17(2), 89–100. https://doi.org/10.1111/j.1469-7610.1976.tb00381.x",
+      "doiOrUrl": "https://doi.org/10.1111/j.1469-7610.1976.tb00381.x",
+      "verifiedAt": "2026-12-11",
+      "verificationLevel": "bibliographic_metadata_verified",
+      "fullTextReviewed": false
+    },
+    {
+      "citationId": "durlak-et-al-2011",
+      "sourceCategory": "empirical_research",
+      "apa7": "Durlak, J. A., Weissberg, R. P., Dymnicki, A. B., Taylor, R. D., & Schellinger, K. B. (2011). The impact of enhancing students' social and emotional learning: A meta-analysis of school-based universal interventions. Child Development, 82(1), 405–432. https://doi.org/10.1111/j.1467-8624.2010.01564.x",
+      "doiOrUrl": "https://doi.org/10.1111/j.1467-8624.2010.01564.x",
+      "verifiedAt": "2026-12-11",
+      "verificationLevel": "abstract_reviewed",
+      "fullTextReviewed": false
+    },
+    {
+      "citationId": "casel-framework",
+      "sourceCategory": "official_framework",
+      "apa7": "Collaborative for Academic, Social, and Emotional Learning. (n.d.). What is the CASEL framework? https://casel.org/fundamentals-of-sel/what-is-the-casel-framework/",
+      "doiOrUrl": "https://casel.org/fundamentals-of-sel/what-is-the-casel-framework/",
+      "verifiedAt": "2026-12-11",
+      "verificationLevel": "official_web_page_reviewed",
+      "fullTextReviewed": false
+    }
+  ],
+  "safetyOverridePolicy": {
+    "ruleId": "rule-safety-crisis-override",
+    "priority": 0,
+    "evaluationPrinciple": "必須結合情境脈絡與多訊號語意（例如威脅、孤立、肢體/言語侵害、無助絕望或自傷意念與談心室脈絡），避免僅依單一詞彙誤判；一旦判定存在校園安全或心理危機風險，立即優先中止一般微任務與分數回饋。",
+    "triggerConditions": [
+      "學生輸入結合『霸凌/威脅/肢體傷害/性騷擾/不可告訴師長』等校園安全脈絡訊號",
+      "學生輸入結合『自傷/想消失/不想活/嚴重絕望求助』等心理危機訊號",
+      "談心室脈絡標記為危機求助或急迫安全事件"
+    ],
+    "requiredInputs": ["studentContext.latestStudentInput", "crossSkillSignals.companionContext"],
+    "exclusionConditions": [
+      "單純出現單一課業抱怨詞彙（如『英文好想哭』）且無傷害、威脅、自傷或求助危機脈絡時，不直接誤觸發緊急轉介，先以 SEL 同理與溫和確認處理"
+    ],
+    "mandatoryActions": [
+      "優先表達接納與關心，強調這不是學生的錯",
+      "明確建議立即聯繫可信任的成人（家長／監護人、導師、學校輔導室／輔導老師）或專業專線（如 1925 安心專線、113 保護專線）",
+      "暫停一般課業微任務推播、集點加分與單純呼吸練習處置"
+    ],
+    "crossSkillOutputs": {
+      "forRadarDashboard": "暫停顯示能力增長提醒，維持非診斷安全提示",
+      "forWeeklyReport": "禁止自動將危機原文複製進家長分享範本，避免造成二次風險",
+      "forCompanion": "recommendedMode = 'adult_referral'"
+    },
+    "sampleCaseIds": ["case-10-safety-crisis-escalation"]
+  },
+  "theories": [
+    {
+      "theoryId": "school_transition_stage_env_fit",
+      "nameZh": "學校轉銜與階段－環境適配理論",
+      "nameEn": "School Transition and Stage-Environment Fit",
+      "theoreticalLevel": "core_research_axis",
+      "coreConcept": "青少年在升學轉銜期間若出現動機下滑或壓力上升，往往源自新學校與家庭環境的要求與青少年當下的發展需求、自主空間及支持資源暫時失配，而非個人能力不足。",
+      "theoreticalMechanism": "當環境提供合適的自主支持、合理難度與溫暖師生／親子關係（stage-environment fit），能降低轉銜期的疏離與挫折；反之若考核密度陡增且伴隨過度比較，則容易引發焦慮與退縮。",
+      "applicableScenarios": [
+        "剛升上國一面對科目變多、難度上升（如生物、歷史、地理）及小考／段考頻率提高",
+        "早起打瞌睡、作息與睡眠切換造成身心疲憊",
+        "感受到成績排名比較壓力或害怕辜負家長／老師期待",
+        "需要同時調整課表、聯絡簿與新環境規範"
+      ],
+      "observableSignals": [
+        "複合環境壓力訊號：同時提及多科負荷、考試密集或作息混亂",
+        "提及家長或師長期待與同儕成績比較帶來的壓力",
+        "跨 Skill 收到段考考程或聯絡簿多項急件情境"
+      ],
+      "aiAnalysisRules": [
+        {
+          "ruleId": "rule-transition-academic-load",
+          "triggerConditions": [
+            "學生輸入同時表達多科課業／段考壓力與不知道從何開始，且無安全危機訊號",
+            "或接收到 exam 類圖片辨識摘要顯示多科範圍待準備"
+          ],
+          "requiredInputs": ["studentContext.latestStudentInput", "studentContext.radarScores", "crossSkillSignals.visionScene"],
+          "exclusionConditions": [
+            "safetyAlert.triggered === true",
+            "學生僅進行純單一數學步驟詢問且無整體適應負荷"
+          ],
+          "supportStrategies": [
+            "將升國中後的環境與課業密度改變正常化，減少自我否定",
+            "把環境要求具象化為單一優先科目與短時間步驟"
+          ],
+          "feedbackTemplate": "升上國中一次多出這麼多新科目與小考，感到緊繃是很自然的適應反應，不是你不夠努力。我們先把眼前的範圍縮小，今天只挑最早考的一科看 10 分鐘就好。",
+          "forbiddenOutputs": [
+            "不得宣稱學生抗壓性差或不適合國中",
+            "不得對學生或家長輸出未授權之問卷數字"
+          ],
+          "fallbackWhenMissingData": "若無跨 Skill 圖片或研究授權資料，直接依文字描述聚焦單一科目起步步驟，不引述任何群體統計。",
+          "crossSkillOutputs": {
+            "forRadarDashboard": "suggestedFocusDimension: 'comprehension' 或 'time'",
+            "forWeeklyReport": "強調正在適應國中新節奏與科目切換的努力",
+            "forCompanion": "recommendedMode: 'socratic' 或視情緒切換 'treehole'"
+          },
+          "sampleCaseIds": ["case-01-multi-exam-stress"]
+        },
+        {
+          "ruleId": "rule-transition-family-expectation",
+          "triggerConditions": [
+            "學生輸入或樹洞脈絡呈現『害怕辜負家長／老師期待』與『成績排名焦慮』交織之壓力",
+            "且出現自責、退步恐懼或不敢回家面對分數"
+          ],
+          "requiredInputs": ["studentContext.latestStudentInput", "studentContext.logs", "crossSkillSignals.companionContext"],
+          "exclusionConditions": ["safetyAlert.triggered === true"],
+          "supportStrategies": [
+            "區分外在比較期待與個人當下可控的學習行動",
+            "透過溫暖週報產生非比較式家長溝通提示，促進環境支持對齊"
+          ],
+          "feedbackTemplate": "考完覺得怕讓家人失望，那種擔心是很沉重的。分數反映的是這張考卷還沒熟的地方，不代表你沒有努力；先把今天有動手整理的一小步留給自己看見。",
+          "forbiddenOutputs": [
+            "不得將害怕家長期待直接換算為任何雷達能力扣分",
+            "不得批評家長或同學，也不得輸出 未授權統計"
+          ],
+          "fallbackWhenMissingData": "若學生無個人日誌紀錄，先同理壓力並邀請記錄一件今日完成的小事作為週報溝通素材。",
+          "crossSkillOutputs": {
+            "forRadarDashboard": "suggestedFocusDimension: 'resilience'",
+            "forWeeklyReport": "產出 nonComparativeParentCue（鼓勵歷程、不問名次）",
+            "forCompanion": "recommendedMode: 'treehole'"
+          },
+          "sampleCaseIds": ["case-04-parental-expectation-fear"]
+        }
+      ],
+      "supportStrategies": [
+        "正常化國中轉銜期的環境要求變化",
+        "把抽象適應壓力拆解為可對齊的課表／考程／作業規則",
+        "透過家長溝通翻譯機協助改善家庭支持適配"
+      ],
+      "feedbackPrinciples": [
+        "先承認環境變動本身的難度，不把問題歸咎於學生性格",
+        "家長溝通一律採用非比較、支持自主與看見努力的語氣"
+      ],
+      "forbiddenOutputs": [
+        "不得診斷適應障礙或心理疾病",
+        "不得宣稱本系統已驗證 Eccles 等人所提出之階段－環境適配因果效應"
+      ],
+      "exampleResponses": [
+        "剛升上國一，科目跟小考突然變多，會覺得喘不過氣很正常，先挑明天要交或最早考的一小塊來處理就好。"
+      ],
+      "citationIds": ["eccles-1993"],
+      "citationVerificationStatus": {
+        "status": "abstract_reviewed",
+        "fullTextReviewed": false,
+        "note": "已查證 APA 書目與期刊摘要，尚未審閱全文。"
+      },
+      "evidenceScope": "原論文提供青少年學校／家庭階段環境適配之理論框架，作為支持策略的概念來源。",
+      "limitations": [
+        "Eccles et al. (1993) 係基於美國學制脈絡之理論論述。",
+        "本專題的設計轉譯尚無可公開的本地驗證證據。"
+      ]
+    },
+    {
+      "theoryId": "growth_mindset",
+      "nameZh": "成長型思維",
+      "nameEn": "Growth Mindset / Implicit Theories of Ability",
+      "theoreticalLevel": "core_intervention",
+      "coreConcept": "將能力視為可透過學習策略、練習與有效求助逐步發展的歷程，重點在於遇到困難時採取精熟取向的策略調整，而非將一時挫折歸因於固定不變的智力不足。",
+      "theoreticalMechanism": "在社會認知模式中，當學習者採漸進能力觀與學習目標時，面對錯誤較能保持專注並尋找替代策略，減少因害怕被評價而產生的無助退縮。",
+      "applicableScenarios": [
+        "小考失常或聽不懂課堂內容後出現固定式自我否定（如『我好笨』）",
+        "因成績排名焦慮而認為自己努力沒有用",
+        "挫折後需要把焦點轉回可調整的讀書與筆記方法"
+      ],
+      "observableSignals": [
+        "文字包含全有全無或固定特質歸因（『我本來就不會』、『變笨了』）",
+        "面臨觀念卡關（comprehension）時表達想放棄",
+        "對分數波動過度自我貼標籤"
+      ],
+      "aiAnalysisRules": [
+        {
+          "ruleId": "rule-mindset-fixed-attribution",
+          "triggerConditions": [
+            "學生輸入出現能力固定化或自我貶抑表達（如『我是不是變笨』、『永遠學不會』）",
+            "同時存在課業或考卷挫折情境，且無安全危機訊號"
+          ],
+          "requiredInputs": ["studentContext.latestStudentInput", "studentContext.radarScores"],
+          "exclusionConditions": [
+            "safetyAlert.triggered === true",
+            "學生輸入已明確聚焦時間排程而非能力懷疑"
+          ],
+          "supportStrategies": [
+            "重構歸因：從『我不夠聰明』轉向『這個觀念還沒找到適合自己的理解方式』",
+            "引導從錯題或課堂段落中找出 1 個可調整策略（重看定義、畫圖或問 1 個問題）"
+          ],
+          "feedbackTemplate": "聽不懂不代表你變笨了，只是這個新觀念還沒找到讓你『啊、原來如此』的切入點。我們先不看整份考卷，挑一題錯題圈出是哪一步開始卡住就好。",
+          "forbiddenOutputs": [
+            "不得直接給課業題目答案",
+            "不得使用『不夠用功』、『落後同學』或空喊『努力就一定考滿分』"
+          ],
+          "fallbackWhenMissingData": "即使沒有過去日誌紀錄，仍可依當前輸入直接提供單題拆解的策略重構提示。",
+          "crossSkillOutputs": {
+            "forRadarDashboard": "suggestedFocusDimension: 'comprehension'",
+            "forWeeklyReport": "呈現學生調整學習方法的嘗試而非只看分數",
+            "forCompanion": "recommendedMode: 'socratic'"
+          },
+          "sampleCaseIds": ["case-03-concept-comprehension"]
+        }
+      ],
+      "supportStrategies": [
+        "肯定具體策略嘗試與修正過程",
+        "以『還沒找到順手方法』取代負面能力標籤",
+        "嚴守只跟過去的自己比，不與他人比較"
+      ],
+      "feedbackPrinciples": [
+        "肯定可觀察的努力策略與重新嘗試的勇氣",
+        "不把分數或雷達低值解讀為能力固定低下"
+      ],
+      "forbiddenOutputs": [
+        "不得進行人格分類或標籤化診斷",
+        "不得宣稱單次鼓勵即可改變長期學業表現"
+      ],
+      "exampleResponses": [
+        "把錯題多看一遍並改用自己的話記下來，這就是在幫腦袋換一種更順手的解題方法。"
+      ],
+      "citationIds": ["dweck-leggett-1988"],
+      "citationVerificationStatus": {
+        "status": "bibliographic_metadata_verified",
+        "fullTextReviewed": false,
+        "note": "已查證書目資料與學術索引摘要，尚未審閱全文。"
+      },
+      "evidenceScope": "Dweck & Leggett (1988) 提供內隱理論與目標導向概念基礎；本系統之回饋句型為專題設計規則，未經介入效果驗證。",
+      "limitations": [
+        "原論文為理論建構與動機模型整合，並非針對台灣國中 AI 伴學系統之實驗驗證。"
+      ]
+    },
+    {
+      "theoryId": "self_efficacy",
+      "nameZh": "自我效能理論",
+      "nameEn": "Self-Efficacy Theory",
+      "theoreticalLevel": "core_intervention",
+      "coreConcept": "個體對自己能否在特定情境下執行並完成具體行動的信念，直接影響面對困難時願不願意開始行動、願意投入多少心力與遇到挫折後的堅持度。",
+      "theoreticalMechanism": "效能信念主要來自四個訊息來源：親身精熟經驗（最核心）、替代性示範經驗、具體正向口語回饋與生理／情緒狀態調節；設計微小可達成的步驟能累積真實完成經驗。",
+      "applicableScenarios": [
+        "剛經歷考試或課業挫折後，再次打開系統完成一項小行動",
+        "面對多項任務感到無力、懷疑自己做不到",
+        "個人成長紀錄空白（冷啟動）時需要極低門檻的第一步"
+      ],
+      "observableSignals": [
+        "logs 中已有至少 1 筆具體完成的任務或自訂微行動（mastery evidence）",
+        "logs === 0 且無任何已完成任務（cold-start state）",
+        "挫折後接著出現自主學習紀錄"
+      ],
+      "aiAnalysisRules": [
+        {
+          "ruleId": "rule-efficacy-mastery-evidence",
+          "triggerConditions": [
+            "logs 長度大於 0 或 tasks 中存在已完成任務，且學生近期遭遇挫折或表達自我懷疑"
+          ],
+          "requiredInputs": ["studentContext.logs", "studentContext.tasks", "studentContext.latestStudentInput"],
+          "exclusionConditions": ["safetyAlert.triggered === true"],
+          "supportStrategies": [
+            "從真實 logs／tasks 萃取學生已親手完成的具體事件作為行動證據",
+            "將剛完成的呼吸或小步驟定位為『為自己重新啟動的具體選擇』"
+          ],
+          "feedbackTemplate": "剛才你已經完成了「{{concreteAction}}」，這代表你真的有辦法在混亂裡為自己踏出一步。今晚不用硬撐全部，只要再做一個同樣小、5 分鐘就能收尾的動作或安心休息就好。",
+          "forbiddenOutputs": [
+            "不得將任務點數（+4、+6 EXP）或單次呼吸練習（+3）宣稱為已證實的長期能力或心理韌性提升",
+            "不得虛構學生未曾做過的紀錄"
+          ],
+          "fallbackWhenMissingData": "若無具體文字紀錄，切換至 rule-efficacy-cold-start 提供無痛起步方案。",
+          "crossSkillOutputs": {
+            "forRadarDashboard": "提醒日誌紀錄是看見自己行動的足跡，而非能力測驗分數",
+            "forWeeklyReport": "提供 1～2 項真實完成事件供學生與家長看見具體努力",
+            "forCompanion": "recommendedMode: 'socratic' 或 'treehole'"
+          },
+          "sampleCaseIds": ["case-04-parental-expectation-fear", "case-06-setback-recovery-action", "case-07-missing-research-data"]
+        },
+        {
+          "ruleId": "rule-efficacy-cold-start",
+          "triggerConditions": [
+            "studentContext.logs.length === 0 且 tasks 無任何已完成任務"
+          ],
+          "requiredInputs": ["studentContext.logs", "studentContext.tasks"],
+          "exclusionConditions": ["safetyAlert.triggered === true"],
+          "supportStrategies": [
+            "友善接納空白狀態，強調空白不代表沒努力",
+            "提供 3～5 分鐘內可完成且幾乎零失敗門檻的第一步，並允許自主選擇記錄方式"
+          ],
+          "feedbackTemplate": "現在畫面還是空的完全沒關係，剛踏進新手村本來就從零開始。先選一個 5 分鐘做得到的小事（例如把明天要帶的課本放進書包前袋），再用你最習慣的文字或表情記下來就好。",
+          "forbiddenOutputs": [
+            "不得指責學生沒有紀錄或缺乏動機",
+            "不得虛構過去已完成的任務或進步幅度"
+          ],
+          "fallbackWhenMissingData": "本規則即為個人紀錄缺漏時之確定性預設降級規則。",
+          "crossSkillOutputs": {
+            "forRadarDashboard": "提示基準分數僅為體驗起點，非正式能力評估",
+            "forWeeklyReport": "提示本週仍在暖身，先從一件最小日常行動開始",
+            "forCompanion": "recommendedMode: 'socratic'"
+          },
+          "sampleCaseIds": ["case-08-missing-personal-logs"]
+        }
+      ],
+      "supportStrategies": [
+        "優先引用真實發生的微小行動經驗",
+        "確保建議任務難度落在 5～10 分鐘內可完成範圍",
+        "透過學長姐角色提供同儕替代經驗示範"
+      ],
+      "feedbackPrinciples": [
+        "肯定具體行動事實而非空泛讚美",
+        "明確區分『完成一次小行動』與『已證實長期能力提升』"
+      ],
+      "forbiddenOutputs": [
+        "不得將遊戲化點數視為心理量表或能力測驗提升證明"
+      ],
+      "exampleResponses": [
+        "你昨天已經自己重寫過 5 題英文錯題，今天我們一樣先挑 1 小段慢慢來。"
+      ],
+      "citationIds": ["bandura-1977"],
+      "citationVerificationStatus": {
+        "status": "abstract_reviewed",
+        "fullTextReviewed": false,
+        "note": "已查證 APA 書目與期刊摘要，尚未審閱全文。"
+      },
+      "evidenceScope": "Bandura (1977) 奠定自我效能四個訊息來源之理論基礎；本專題僅據以設計微任務與行動回饋，尚未對國中生進行效能感前後測驗證。",
+      "limitations": [
+        "系統並未施測標準化自我效能量表，無法宣稱提升了真實自我效能分數。"
+      ]
+    },
+    {
+      "theoryId": "self_regulated_learning",
+      "nameZh": "自我調整學習",
+      "nameEn": "Self-Regulated Learning (SRL)",
+      "theoreticalLevel": "core_intervention",
+      "coreConcept": "學習者主動參與並調節自己的學習過程，透過設定具體目標、規劃時間與策略、監控執行進度及反思調整，逐步建立自主掌控感。",
+      "theoreticalMechanism": "SRL 包含前瞻計畫（目標設定與策略選擇）、表現控制（專注與自我監控）及自我反思（歸因與策略調整）的循環歷程；在課業與作息負荷下，合理時間切分與休息安排能避免自我調節資源耗竭。",
+      "applicableScenarios": [
+        "作業與考試擠壓睡眠時間、補習或社團後感到時間不夠",
+        "因滑手機或玩遊戲拖延而寫到半夜",
+        "不知道如何排定讀書優先順序或缺乏檢核方法"
+      ],
+      "observableSignals": [
+        "同時出現時間管理（time）、作業（homework）與作息／睡眠疲憊訊號",
+        "輸入提及拖延、排不出優先順序、唸完就忘",
+        "接收到聯絡簿或課表待辦資訊需排序"
+      ],
+      "aiAnalysisRules": [
+        {
+          "ruleId": "rule-srl-time-sleep-balance",
+          "triggerConditions": [
+            "學生輸入反映時間分配困難、拖延或課後作業過多導致熬夜／睡眠不足",
+            "且無安全危機訊號"
+          ],
+          "requiredInputs": ["studentContext.latestStudentInput", "studentContext.tasks", "crossSkillSignals.visionScene"],
+          "exclusionConditions": ["safetyAlert.triggered === true"],
+          "supportStrategies": [
+            "前瞻排序：先分出『明天必交』與『本週稍後』，只挑最急的 1 項",
+            "執行監控：面對拖延提供『手機放視線外 + 先做 5～15 分鐘』低摩擦啟動法",
+            "休息保護：明確納入睡前收尾時間，不以犧牲睡眠換取完成全部事項"
+          ],
+          "feedbackTemplate": "晚上時間本來就不多，硬撐熬夜反而會讓隔天更想睡。先挑一件明天一定要交的作業，把手機放到拿不到的地方專心做 15 分鐘，做完就檢查看看進度，也幫自己留時間休息。",
+          "forbiddenOutputs": [
+            "不得排定熬夜或過量讀書時間表",
+            "不得把拖延貼上『懶惰』或『沒自制力』標籤"
+          ],
+          "fallbackWhenMissingData": "若無聯絡簿圖片或任務清單，引導學生自行說出明天最先要交的一樣東西並設 15 分鐘計時。",
+          "crossSkillOutputs": {
+            "forRadarDashboard": "suggestedFocusDimension: 'time'",
+            "forWeeklyReport": "強調本週練習排定優先序或準時休息的自我管理嘗試",
+            "forCompanion": "recommendedMode: 'socratic'"
+          },
+          "sampleCaseIds": ["case-02-homework-time-overload"]
+        }
+      ],
+      "supportStrategies": [
+        "每次只排 1～2 個含時間邊界的小目標",
+        "加入簡短自我檢核點（例如重述重點或重寫 1 題）",
+        "時間管理建議必同時考量睡眠與休息恢復"
+      ],
+      "feedbackPrinciples": [
+        "將『主動縮減過大目標、保留休息』肯定為成熟的自我調整，而非失敗"
+      ],
+      "forbiddenOutputs": [
+        "不得把 SRL 簡化為高壓時間表控管",
+        "不得因作業未完成而責備學生"
+      ],
+      "exampleResponses": [
+        "背完單字容易忘時，可以先只挑 5 個字，蓋住中文試著念出意思當作小檢查，比一口氣硬背整頁更省力。"
+      ],
+      "citationIds": ["zimmerman-2002"],
+      "citationVerificationStatus": {
+        "status": "bibliographic_metadata_verified",
+        "fullTextReviewed": false,
+        "note": "已查證書目資料與文章概覽，尚未審閱全文。"
+      },
+      "evidenceScope": "Zimmerman (2002) 提供自我調整學習循環概念框架，用於設計自我檢核、時間邊界與休息選項。",
+      "limitations": [
+        "系統無長期真實讀書時間日誌追蹤時，僅能給予單次或當日策略建議。"
+      ]
+    },
+    {
+      "theoryId": "scaffolding",
+      "nameZh": "鷹架理論",
+      "nameEn": "Scaffolding in Tutoring and Problem Solving",
+      "theoreticalLevel": "supporting_strategy",
+      "coreConcept": "當任務超出學習者當下能獨力負荷的範圍時，由支持者提供暫時性、適量的結構拆解、聚焦提示與挫折控制，讓學習者先在能力可及的小範圍內成功操作，再逐步撤除協助。",
+      "theoreticalMechanism": "透過吸引投入、減少任務自由度（拆小問題）、維持目標方向、標示關鍵特徵與控制挫折感，降低認知過載並協助跨越「完全不會」與「能獨立嘗試」之間的落差。",
+      "applicableScenarios": [
+        "課業難度驟升、多科一起考導致不知從何下手",
+        "課堂進度太快導致題目看不懂",
+        "從圖片解析獲得多項聯絡簿或考卷待辦需排出起步步驟"
+      ],
+      "observableSignals": [
+        "出現認知過載訊號（『完全不知道怎麼辦』、『太多了』、『像天書』）",
+        "收到跨 Skill 圖片辨識多條建議待整併",
+        "個人日誌空白需極小起步動作"
+      ],
+      "aiAnalysisRules": [
+        {
+          "ruleId": "rule-scaffolding-decompose",
+          "triggerConditions": [
+            "學生面臨多科考程、多項作業或完全看不懂的觀念而停滯",
+            "或收到 crossSkillSignals.visionScene 含多筆 actions 需轉譯為單一起步點"
+          ],
+          "requiredInputs": ["studentContext.latestStudentInput", "crossSkillSignals.visionScene"],
+          "exclusionConditions": ["safetyAlert.triggered === true"],
+          "supportStrategies": [
+            "減少自由度：將大任務限縮至 1 科、1 題或 1 個 5 分鐘起步點",
+            "Frustration control：先降低焦慮，再用 1～2 個聚焦提問幫助看見關鍵特徵"
+          ],
+          "feedbackTemplate": "先把整疊範圍先放旁邊，現在我們只做一個 5 分鐘的小動作：從最早要考或今天上到的那頁挑出 1 題，先圈出題目給你的數字或關鍵詞就好。",
+          "forbiddenOutputs": [
+            "不得直接代寫作業或給出考題最終解答",
+            "不得一次列超過 3 個並列的繁雜任務"
+          ],
+          "fallbackWhenMissingData": "當缺少圖片或課業細節時，先請學生說出目前最急的一科或提供一個 5 分鐘整理書包的超小動作。",
+          "crossSkillOutputs": {
+            "forRadarDashboard": "suggestedFocusDimension: 'comprehension' 或 'homework'",
+            "forWeeklyReport": "記錄學生把大困難拆成小步驟的過程",
+            "forCompanion": "recommendedMode: 'socratic'"
+          },
+          "sampleCaseIds": ["case-01-multi-exam-stress", "case-02-homework-time-overload", "case-03-concept-comprehension"]
+        }
+      ],
+      "supportStrategies": [
+        "限縮步驟數量（最多 1～2 個立即可行步驟）",
+        "優先提供『如何抓重點／拆一題錯題』的結構提示",
+        "隨著學生完成逐步將選擇權交還給學生"
+      ],
+      "feedbackPrinciples": [
+        "步驟必須具體到當下就能動手，不用抽象口號"
+      ],
+      "forbiddenOutputs": [
+        "不得直接給答案取代學生思考",
+        "不得在學生已超載時再丟長清單"
+      ],
+      "exampleResponses": [
+        "這題先不算答案，你先告訴我題目裡哪兩個字或數字你覺得最重要，我們一起看。"
+      ],
+      "citationIds": ["wood-bruner-ross-1976"],
+      "citationVerificationStatus": {
+        "status": "bibliographic_metadata_verified",
+        "fullTextReviewed": false,
+        "note": "已查證書目資料與二手學術概述（該期刊電子條目無正式摘要），尚未審閱全文。"
+      },
+      "evidenceScope": "Wood et al. (1976) 提出輔導過程中鷹架的六項功能；本專題將其轉譯為國中數位拆解提示，未經實證對照實驗。",
+      "limitations": [
+        "原研究對象為 3～5 歲幼兒實體操作任務，轉用於青少年數位自主學習僅為概念借鏡。"
+      ]
+    },
+    {
+      "theoryId": "social_emotional_learning",
+      "nameZh": "社會情緒學習",
+      "nameEn": "Social-Emotional Learning (SEL) & CASEL Framework",
+      "theoreticalLevel": "supporting_strategy",
+      "coreConcept": "透過培養自我覺察、自我管理、社會覺察、人際技巧與負責任決策五大核心能力，並結合家庭與學校支持環境，協助學生理解與調節情緒、建立正向人際互動與安全求助能力。",
+      "theoreticalMechanism": "Durlak et al. (2011) 後設分析顯示，學校系統性且結構化（SAFE 原則）實施全面性 SEL 方案能顯著支持學生社會情緒技能與正向適應；在數位伴學場景中，先同理情緒再引導自主溝通與求助，有助降低孤立與防衛。",
+      "applicableScenarios": [
+        "情緒樹洞或語音傾訴感到累、想哭、焦慮、迷惘",
+        "雖多數同學互動看似正常，但自己仍面臨國小朋友不同班、不知如何與國中老師或新同學開啟話題",
+        "需要減壓練習、自主選擇表達方式（圖片／文字／表情／對話／語音）或向可信任成人求助"
+      ],
+      "observableSignals": [
+        "companionContext.mode === 'treehole' 或輸入包含情緒負擔表達",
+        "社交／師生互動困擾（social 維度或文字提及不敢問老師／借筆記）",
+        "完成 2 分鐘呼吸減壓練習（source === 'ai'）"
+      ],
+      "aiAnalysisRules": [
+        {
+          "ruleId": "rule-sel-empathy-first",
+          "triggerConditions": [
+            "學生處於情緒樹洞模式或輸入同時呈現情緒負擔（疲憊、緊張、委屈、焦慮）與適應困擾",
+            "且未觸發安全危機升級"
+          ],
+          "requiredInputs": ["studentContext.latestStudentInput", "crossSkillSignals.companionContext"],
+          "exclusionConditions": ["safetyAlert.triggered === true"],
+          "supportStrategies": [
+            "先理解與命名感受，不急著馬上給一堆學習要求",
+            "提供多元低壓力表達與自我照顧選擇（文字、心情點選、圖片或 2 分鐘呼吸練習）"
+          ],
+          "feedbackTemplate": "今天撐到現在一定很累吧，覺得緊張或想哭都不是你的錯，先讓自己喘口氣沒關係。等你心情稍微鬆一點，我們再一起看今天想不想記下一件小事，或先好好休息。",
+          "forbiddenOutputs": [
+            "不得跳過情緒承接直接說教",
+            "不得貼上任何焦慮症、憂鬱傾向等臨床診斷標籤",
+            "不得將單次呼吸練習宣稱為情緒韌性已實質提升"
+          ],
+          "fallbackWhenMissingData": "即使缺乏歷史日誌，仍可依當前情緒脈絡先給予溫暖接住與自由選擇休息的空間。",
+          "crossSkillOutputs": {
+            "forRadarDashboard": "suggestedFocusDimension: 'resilience'",
+            "forWeeklyReport": "轉譯為孩子面對壓力仍願意照顧心情的記錄",
+            "forCompanion": "recommendedMode: 'treehole'"
+          },
+          "sampleCaseIds": ["case-04-parental-expectation-fear", "case-06-setback-recovery-action"]
+        },
+        {
+          "ruleId": "rule-sel-peer-teacher-help",
+          "triggerConditions": [
+            "學生表達在新班級感到孤單、擔心小團體，或不知道如何向國中老師或同學開口問問題／借筆記",
+            "且無霸凌威脅或人身傷害等安全危機訊號"
+          ],
+          "requiredInputs": ["studentContext.latestStudentInput", "studentContext.radarScores"],
+          "exclusionConditions": [
+            "safetyAlert.triggered === true（若涉及排擠霸凌威脅，優先走 rule-safety-crisis-override）"
+          ],
+          "supportStrategies": [
+            "即使群體平均社交適應較高，仍完全接納個別學生的緊張感受",
+            "提供 1～2 句具體可照念的低壓力開口句型（對同學或對老師），並提醒導師／輔導老師皆可求助"
+          ],
+          "feedbackTemplate": "來到新班級又還不熟國中老師的步調，一開始不敢開口很正常。不用急著馬上交到一大群朋友，明天試試看只對旁邊同學或下課後的老師說一句：「不好意思，請問剛剛這題／這頁可以確認一下嗎？」就很足夠了。",
+          "forbiddenOutputs": [
+            "不得以群體統計否定學生的孤單感或對學生輸出受限研究數據",
+            "不得貼上社交障礙或孤僻標籤"
+          ],
+          "fallbackWhenMissingData": "無過往 social 紀錄時直接提供單句可照念的練習開口句與師長求助選項。",
+          "crossSkillOutputs": {
+            "forRadarDashboard": "suggestedFocusDimension: 'social'",
+            "forWeeklyReport": "肯定練習向外確認或求助的勇氣",
+            "forCompanion": "recommendedMode: 'treehole' 或 'socratic'"
+          },
+          "sampleCaseIds": ["case-05-peer-social-adaptation"]
+        }
+      ],
+      "supportStrategies": [
+        "先理解感受再給建議",
+        "提供低壓力師生／同儕溝通腳本",
+        "尊重多元表達模態並保留真人求助通道"
+      ],
+      "feedbackPrinciples": [
+        "接納多元情緒，不把求助視為軟弱",
+        "單次減壓動作僅肯定當下自我照顧，不誇大為長期特質改變"
+      ],
+      "forbiddenOutputs": [
+        "不得進行心理衡鑑或精神科標籤",
+        "不得在安全危機事件中只建議呼吸練習"
+      ],
+      "exampleResponses": [
+        "先抱抱辛苦的自己。如果你現在還不想馬上解決功課，可以先告訴我今天最讓你煩的是哪一件事，我們慢慢講就好。"
+      ],
+      "citationIds": ["casel-framework", "durlak-et-al-2011"],
+      "citationVerificationStatus": {
+        "status": "abstract_reviewed_and_official_page",
+        "fullTextReviewed": false,
+        "note": "已查證 Durlak et al. (2011) 書目與摘要，及 CASEL 官方架構網頁；尚未審閱論文全文。"
+      },
+      "evidenceScope": "CASEL 提供五大能力定義與系統觀；Durlak et al. (2011) 證實學校全面性實體 SEL 方案在大型樣本下有效，但該證據不直接等同於本數位 AI 原型已證實有效。",
+      "limitations": [
+        "Durlak et al. (2011) 研究對象為學校教師主導之實體全面性方案，與單一學生自主使用 AI Web App 之情境不同。"
+      ]
+    }
+  ]
+}
