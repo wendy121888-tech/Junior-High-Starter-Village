@@ -2,7 +2,7 @@ import React from 'react';
 import {
   Compass,
   HeartHandshake,
-  KeyRound,
+  Info,
   MessageCircleHeart,
   Sparkles,
 } from 'lucide-react';
@@ -14,7 +14,6 @@ interface NavbarProps {
   level: number;
   xp: number;
   nextLevelXp: number;
-  hasApiKey: boolean;
   onOpenApiModal: () => void;
 }
 
@@ -32,13 +31,13 @@ const TABS: {
   },
   {
     id: 'companion',
-    label: 'AI 陪練與樹洞',
+    label: '陪練與樹洞',
     shortLabel: '陪練樹洞',
     icon: MessageCircleHeart,
   },
   {
     id: 'report',
-    label: 'AI 溫暖週報',
+    label: '溫暖週報',
     shortLabel: '溫暖週報',
     icon: HeartHandshake,
   },
@@ -50,7 +49,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   level,
   xp,
   nextLevelXp,
-  hasApiKey,
   onOpenApiModal,
 }) => {
   const xpProgress = Math.min(100, Math.round((xp / Math.max(1, nextLevelXp)) * 100));
@@ -74,12 +72,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
               </div>
               <p className="truncate text-xs text-stone-500 sm:overflow-visible sm:whitespace-normal">
-                AI 個人微進步雷達圖 × 溫暖週報
+                個人微進步雷達圖 × 溫暖週報
               </p>
             </div>
           </div>
 
-          {/* Right controls: Level Pill + AI Mode */}
+          {/* Right controls: Level pill and analysis information */}
           <div className="flex items-center gap-2.5">
             <div className="hidden items-center gap-2.5 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-3 py-1.5 shadow-xs md:flex">
               <span className="rounded-lg bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-bold text-[var(--color-accent)]">
@@ -102,16 +100,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenApiModal}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
-                hasApiKey
-                  ? 'border-[var(--border-soft)] bg-[var(--accent-soft)] text-[var(--color-accent)] hover:bg-white'
-                  : 'border-[var(--border-soft)] bg-white text-[var(--text-main)] hover:bg-[var(--bg-page)]'
-              }`}
-              aria-label={hasApiKey ? 'Gemini 即時模式，點擊管理金鑰' : '目前為免 Key 演示模式，點擊設定金鑰'}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-soft)] bg-white px-3 py-2 text-xs font-semibold text-[var(--text-main)] transition hover:bg-[var(--bg-page)]"
+              aria-label="本地回饋說明"
             >
-              <KeyRound className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{hasApiKey ? 'Gemini 即時模式' : '免 Key 演示模式'}</span>
-              <span className="sm:hidden">{hasApiKey ? '已連線' : '演示模式'}</span>
+              <Info className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>本地回饋</span>
             </button>
           </div>
         </div>

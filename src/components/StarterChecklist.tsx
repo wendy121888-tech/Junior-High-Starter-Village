@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { CHECKLIST_STATUS_KEY as STORAGE_KEY } from "../services/transitionInsights/actionEvidence";
 
 interface TaskItem {
   id: string;
@@ -6,8 +7,6 @@ interface TaskItem {
   label: string;
   hint: string;
 }
-
-const STORAGE_KEY = "jh_starter_village_checklist_v1";
 
 const TASKS: TaskItem[] = [
   {
@@ -53,7 +52,7 @@ const CATEGORIES: Array<TaskItem["category"]> = [
   "第一週新手微任務",
 ];
 
-export const StarterChecklist: React.FC = () => {
+export const StarterChecklist: React.FC<{ onCompletionChange?: (id: string, checked: boolean) => void; onStorageUnavailable?: () => void }> = ({ onCompletionChange, onStorageUnavailable }) => {
   const [checkedIds, setCheckedIds] = useState<string[]>(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -71,14 +70,16 @@ export const StarterChecklist: React.FC = () => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedIds));
     } catch {
-      // 忽略瀏覽器無痕或儲存空間限制造成的例外
+      onStorageUnavailable?.();
     }
-  }, [checkedIds]);
+  }, [checkedIds, onStorageUnavailable]);
 
-  const toggleTask = (id: string) => {
-    setCheckedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+  const toggleTask = (id: string, checked: boolean) => {
+    if (checkedIds.includes(id) === checked) return;
+    setCheckedIds(prev => checked
+      ? (prev.includes(id) ? prev : [...prev, id])
+      : prev.filter(item => item !== id));
+    onCompletionChange?.(id, checked);
   };
 
   const completedCount = checkedIds.length;
@@ -106,6 +107,8 @@ export const StarterChecklist: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <p className="mt-3 text-xs leading-relaxed text-stone-600">新勾選會記下你確認完成的日期。取消勾選會移除目前有效的週報證據，舊勾選維持原狀。</p>
 
       {/* 個人進度條（無排名、無比較） */}
       <div className="mt-4">
@@ -166,7 +169,7 @@ export const StarterChecklist: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={checked}
-                          onChange={() => toggleTask(task.id)}
+                          onChange={event => toggleTask(task.id, event.currentTarget.checked)}
                           className="mt-1 h-5 w-5 shrink-0 accent-[#2E6F54]"
                         />
                         <span className="block">
