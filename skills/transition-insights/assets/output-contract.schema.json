@@ -1,0 +1,1291 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://junior-high-starter-village/schemas/output-contract.schema.json",
+  "title": "Transition Insights Cross-Skill Input and Output Contract",
+  "description": "定義 transition-insights 與前端雷達圖、文字輸入、圖片辨識、談心室語音與溫暖週報之間的去識別化輸入輸出資料契約。",
+  "type": "object",
+  "required": ["input", "output"],
+  "properties": {
+    "input": { "$ref": "#/$defs/TransitionInsightsInput" },
+    "output": { "$ref": "#/$defs/TransitionInsightsOutput" }
+  },
+  "$defs": {
+    "RadarDimensionKey": {
+      "type": "string",
+      "enum": ["time", "comprehension", "homework", "resilience", "social"]
+    },
+    "RadarScores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["time", "comprehension", "homework", "resilience", "social"],
+      "properties": {
+        "time": { "type": "number", "minimum": 0, "maximum": 100 },
+        "comprehension": { "type": "number", "minimum": 0, "maximum": 100 },
+        "homework": { "type": "number", "minimum": 0, "maximum": 100 },
+        "resilience": { "type": "number", "minimum": 0, "maximum": 100 },
+        "social": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "TransitionInsightsInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "studentContext",
+        "crossSkillSignals",
+        "runtimeOptions"
+      ],
+      "properties": {
+        "studentContext": {
+          "type": "object",
+          "description": "嚴格去識別化之個人學習狀態摘要，禁止包含姓名、學號、學校、班級或聯絡資訊。",
+          "additionalProperties": false,
+          "required": ["radarScores", "baselineScores", "tasks", "logs"],
+          "properties": {
+            "anonymousSessionId": { "type": "string" },
+            "radarScores": { "$ref": "#/$defs/RadarScores" },
+            "baselineScores": { "$ref": "#/$defs/RadarScores" },
+            "tasks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "title", "dimension", "completed"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "title": { "type": "string" },
+                  "dimension": { "$ref": "#/$defs/RadarDimensionKey" },
+                  "completed": { "type": "boolean" }
+                }
+              }
+            },
+            "logs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "text", "dimension", "points", "source"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "timestamp": { "type": "string" },
+                  "isoTimestamp": { "type": "string" },
+                  "text": { "type": "string" },
+                  "dimension": { "$ref": "#/$defs/RadarDimensionKey" },
+                  "points": { "type": "number" },
+                  "source": { "type": "string", "enum": ["task", "custom", "ai"] }
+                }
+              }
+            },
+            "latestStudentInput": { "type": ["string", "null"] }
+          }
+        },
+        "crossSkillSignals": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "visionScene": {
+              "type": ["object", "null"],
+              "properties": {
+                "sceneType": { "type": "string", "enum": ["schedule", "exam", "contact"] },
+                "summary": { "type": "string" },
+                "caution": { "type": "string" },
+                "actions": { "type": "array", "items": { "type": "string" } }
+              }
+            },
+            "companionContext": {
+              "type": ["object", "null"],
+              "properties": {
+                "mode": { "type": "string", "enum": ["socratic", "treehole"] },
+                "mentorId": { "type": "string", "enum": ["qing", "zhe", "mili"] },
+                "completedBreathing": { "type": "boolean" },
+                "recentEmotionalTheme": { "type": ["string", "null"] }
+              }
+            }
+          }
+        },
+        "runtimeOptions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hasApiKey", "simulateApiError", "researchDataStatus"],
+          "properties": {
+            "hasApiKey": { "type": "boolean" },
+            "simulateApiError": { "type": "boolean" },
+            "researchDataStatus": {
+              "type": "string",
+              "const": "missing"
+            },
+            "deploymentTarget": {
+              "type": "string",
+              "enum": ["vercel", "github_pages", "local_dev"]
+            }
+          }
+        }
+      }
+    },
+    "TransitionInsightsOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "analysisMode",
+        "safetyAlert",
+        "deterministicAnalysis",
+        "personalizedFeedback",
+        "crossSkillPayloads",
+        "guardrails"
+      ],
+      "properties": {
+        "analysisMode": {
+          "type": "string",
+          "enum": [
+            "deterministic_only",
+            "ai_enhanced",
+            "fallback_template",
+            "safety_escalation"
+          ]
+        },
+        "safetyAlert": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["triggered", "severity", "category", "guidance", "referralChannels"],
+          "properties": {
+            "triggered": { "type": "boolean" },
+            "severity": { "type": "string", "enum": ["none", "urgent_referral"] },
+            "category": { "type": ["string", "null"] },
+            "guidance": { "type": ["string", "null"] },
+            "referralChannels": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "deterministicAnalysis": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "researchDataStatus",
+            "personalLogsCount",
+            "focusDimensions",
+            "activeDimensions",
+            "detectedPatterns",
+            "matchedTheories",
+            "caveats"
+          ],
+          "properties": {
+            "researchDataStatus": {
+              "type": "string",
+              "const": "missing"
+            },
+            "personalLogsCount": { "type": "integer", "minimum": 0 },
+            "focusDimensions": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/RadarDimensionKey" }
+            },
+            "activeDimensions": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/RadarDimensionKey" }
+            },
+            "detectedPatterns": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "matchedTheories": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "caveats": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "personalizedFeedback": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "empathyOpening",
+            "adaptationInsight",
+            "microActionSteps",
+            "encouragementNote",
+            "parentBridgeHint",
+            "isLiveAI"
+          ],
+          "properties": {
+            "empathyOpening": { "type": "string", "minLength": 1 },
+            "adaptationInsight": { "type": "string", "minLength": 1 },
+            "microActionSteps": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "encouragementNote": { "type": "string", "minLength": 1 },
+            "parentBridgeHint": { "type": ["string", "null"] },
+            "isLiveAI": { "type": "boolean" }
+          }
+        },
+        "crossSkillPayloads": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["forRadarDashboard", "forWeeklyReport", "forCompanion"],
+          "properties": {
+            "forRadarDashboard": {
+              "type": "object",
+              "required": ["suggestedFocusDimension", "nonDiagnosticReminder"],
+              "properties": {
+                "suggestedFocusDimension": {
+                  "type": ["string", "null"],
+                  "enum": ["time", "comprehension", "homework", "resilience", "social", null]
+                },
+                "nonDiagnosticReminder": { "type": "string" }
+              }
+            },
+            "forWeeklyReport": {
+              "type": "object",
+              "required": ["adaptationSummary", "nonComparativeParentCue"],
+              "properties": {
+                "adaptationSummary": { "type": "string" },
+                "nonComparativeParentCue": { "type": "string" }
+              }
+            },
+            "forCompanion": {
+              "type": "object",
+              "required": ["recommendedMode", "suggestedPromptFocus"],
+              "properties": {
+                "recommendedMode": { "type": "string", "enum": ["socratic", "treehole", "adult_referral"] },
+                "suggestedPromptFocus": { "type": "string" }
+              }
+            }
+          }
+        },
+        "guardrails": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nonDiagnosticDisclaimer",
+            "researchStatisticsUsed",
+            "containsPII"
+          ],
+          "properties": {
+            "nonDiagnosticDisclaimer": { "type": "string", "minLength": 1 },
+            "researchStatisticsUsed": { "type": "boolean", "const": false },
+            "containsPII": { "type": "boolean", "const": false }
+          }
+        }
+      }
+    },
+    "TransitionCoreAnalysis": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rulesVersion",
+            "researchStatisticsUsed",
+            "matchedTheories",
+            "ruleTrace",
+            "analysisMode",
+            "researchDataStatus",
+            "safetyAlert",
+            "supportActions",
+            "recommendedMode"
+          ],
+          "properties": {
+            "rulesVersion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "researchStatisticsUsed": {
+              "const": false
+            },
+            "matchedTheories": {
+              "type": "array",
+              "items": {},
+              "minItems": 0,
+              "maxItems": 0
+            },
+            "ruleTrace": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "ruleId",
+                  "outcome",
+                  "reasonCodes"
+                ],
+                "properties": {
+                  "ruleId": {
+                    "const": "rule-safety-crisis-override"
+                  },
+                  "outcome": {
+                    "const": "triggered"
+                  },
+                  "reasonCodes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  }
+                }
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "analysisMode": {
+              "const": "safety_escalation"
+            },
+            "researchDataStatus": {
+              "const": "missing"
+            },
+            "safetyAlert": {
+              "$ref": "#/$defs/TransitionSafetyAlert"
+            },
+            "supportActions": {
+              "type": "array",
+              "items": {},
+              "minItems": 0,
+              "maxItems": 0
+            },
+            "recommendedMode": {
+              "const": "adult_referral"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rulesVersion",
+            "researchStatisticsUsed",
+            "matchedTheories",
+            "ruleTrace",
+            "analysisMode",
+            "researchDataStatus",
+            "safetyAlert",
+            "personalRecords",
+            "focusDimensions",
+            "activeDimensions",
+            "supportActions",
+            "empathyOpening"
+          ],
+          "properties": {
+            "rulesVersion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "researchStatisticsUsed": {
+              "const": false
+            },
+            "matchedTheories": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TransitionTheoryId"
+              }
+            },
+            "ruleTrace": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "ruleId",
+                  "outcome",
+                  "reasonCodes"
+                ],
+                "properties": {
+                  "ruleId": {
+                    "$ref": "#/$defs/TransitionRuleId"
+                  },
+                  "outcome": {
+                    "const": "triggered"
+                  },
+                  "reasonCodes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  }
+                }
+              }
+            },
+            "analysisMode": {
+              "const": "deterministic_only"
+            },
+            "researchDataStatus": {
+              "const": "missing"
+            },
+            "safetyAlert": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "triggered",
+                "severity"
+              ],
+              "properties": {
+                "triggered": {
+                  "const": false
+                },
+                "severity": {
+                  "const": "none"
+                }
+              }
+            },
+            "personalRecords": {
+              "enum": [
+                "not_provided",
+                "empty",
+                "available"
+              ]
+            },
+            "focusDimensions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RadarDimensionKey"
+              }
+            },
+            "activeDimensions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RadarDimensionKey"
+              }
+            },
+            "supportActions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TransitionSupportAction"
+              },
+              "minItems": 1
+            },
+            "empathyOpening": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "TransitionSafetyAlert": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "triggered",
+        "severity",
+        "category",
+        "guidance",
+        "referralChannels"
+      ],
+      "properties": {
+        "triggered": {
+          "const": true
+        },
+        "severity": {
+          "enum": [
+            "check_in",
+            "urgent_referral",
+            "immediate_danger"
+          ]
+        },
+        "category": {
+          "enum": [
+            "school_safety",
+            "self_harm_concern",
+            "other_safety_concern"
+          ]
+        },
+        "guidance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "referralChannels": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "trusted_adult",
+              "school_support",
+              "emergency_help"
+            ]
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "TransitionSupportAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "text",
+        "optional"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "micro_step",
+            "reflection",
+            "help_seeking"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "optional": {
+          "const": true
+        },
+        "dimension": {
+          "$ref": "#/$defs/RadarDimensionKey"
+        }
+      }
+    },
+    "TransitionFeedbackTrace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rulesVersion",
+        "researchStatisticsUsed",
+        "matchedTheories",
+        "ruleTrace"
+      ],
+      "properties": {
+        "rulesVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "researchStatisticsUsed": {
+          "const": false
+        },
+        "matchedTheories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TransitionTheoryId"
+          }
+        },
+        "ruleTrace": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ruleId",
+              "outcome",
+              "reasonCodes"
+            ],
+            "properties": {
+              "ruleId": {
+                "$ref": "#/$defs/TransitionRuleId"
+              },
+              "outcome": {
+                "const": "triggered"
+              },
+              "reasonCodes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "TransitionDashboardFeedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "adaptationFocus",
+        "focusDimensions",
+        "empathyOpening",
+        "microTasks",
+        "actionRationale",
+        "reflectionPrompt",
+        "nonDiagnosticReminder"
+      ],
+      "properties": {
+        "adaptationFocus": {
+          "type": "string",
+          "minLength": 1
+        },
+        "focusDimensions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RadarDimensionKey"
+          }
+        },
+        "empathyOpening": {
+          "type": "string",
+          "minLength": 1
+        },
+        "microTasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TransitionSupportAction"
+          },
+          "minItems": 1,
+          "maxItems": 2
+        },
+        "actionRationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reflectionPrompt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nonDiagnosticReminder": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "TransitionCompanionFeedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "empathyOpening",
+        "possibleDifficulty",
+        "openQuestion",
+        "supportStrategies"
+      ],
+      "properties": {
+        "empathyOpening": {
+          "type": "string",
+          "minLength": 1
+        },
+        "possibleDifficulty": {
+          "type": "string",
+          "minLength": 1
+        },
+        "openQuestion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supportStrategies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TransitionSupportAction"
+          },
+          "minItems": 1,
+          "maxItems": 2
+        },
+        "adultHelpOpening": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "TransitionStudentWeeklyFeedback": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "adaptationFocus",
+            "effortSummary",
+            "nextStep",
+            "reflectionPrompt",
+            "encouragement",
+            "recordStatus",
+            "period",
+            "actionEvidence"
+          ],
+          "properties": {
+            "adaptationFocus": {
+              "type": "string",
+              "minLength": 1
+            },
+            "effortSummary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "nextStep": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reflectionPrompt": {
+              "type": "string",
+              "minLength": 1
+            },
+            "encouragement": {
+              "type": "string",
+              "minLength": 1
+            },
+            "recordStatus": {
+              "const": "in_period"
+            },
+            "period": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "startDate",
+                "endDate"
+              ],
+              "properties": {
+                "startDate": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "endDate": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              }
+            },
+            "actionEvidence": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "adaptationFocus",
+            "effortSummary",
+            "nextStep",
+            "reflectionPrompt",
+            "encouragement",
+            "recordStatus",
+            "actionEvidence"
+          ],
+          "properties": {
+            "adaptationFocus": {
+              "type": "string",
+              "minLength": 1
+            },
+            "effortSummary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "nextStep": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reflectionPrompt": {
+              "type": "string",
+              "minLength": 1
+            },
+            "encouragement": {
+              "type": "string",
+              "minLength": 1
+            },
+            "recordStatus": {
+              "const": "unscoped"
+            },
+            "actionEvidence": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "adaptationFocus",
+            "effortSummary",
+            "nextStep",
+            "reflectionPrompt",
+            "encouragement",
+            "recordStatus",
+            "actionEvidence"
+          ],
+          "properties": {
+            "adaptationFocus": {
+              "type": "string",
+              "minLength": 1
+            },
+            "effortSummary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "nextStep": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reflectionPrompt": {
+              "type": "string",
+              "minLength": 1
+            },
+            "encouragement": {
+              "type": "string",
+              "minLength": 1
+            },
+            "recordStatus": {
+              "enum": [
+                "empty",
+                "not_provided"
+              ]
+            },
+            "actionEvidence": {
+              "type": "array",
+              "items": {},
+              "minItems": 0,
+              "maxItems": 0
+            }
+          }
+        }
+      ]
+    },
+    "TransitionParentSupportFeedback": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "generalSupport"
+          ],
+          "properties": {
+            "status": {
+              "const": "withheld"
+            },
+            "generalSupport": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "shareableSummary"
+          ],
+          "properties": {
+            "status": {
+              "const": "granted"
+            },
+            "shareableSummary": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "approvedFocus",
+                "supportFocus",
+                "homeStrategy",
+                "encouragement",
+                "reminder"
+              ],
+              "properties": {
+                "approvedFocus": {
+                  "$ref": "#/$defs/RadarDimensionKey"
+                },
+                "supportFocus": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "homeStrategy": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "encouragement": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "reminder": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "schoolCollaboration": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "TransitionFeedbackBundle": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "trace",
+            "forRadarDashboard",
+            "forCompanion",
+            "forWeeklyReport"
+          ],
+          "properties": {
+            "mode": {
+              "const": "education"
+            },
+            "trace": {
+              "$ref": "#/$defs/TransitionFeedbackTrace"
+            },
+            "forRadarDashboard": {
+              "$ref": "#/$defs/TransitionDashboardFeedback"
+            },
+            "forCompanion": {
+              "$ref": "#/$defs/TransitionCompanionFeedback"
+            },
+            "forWeeklyReport": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "studentFeedback",
+                "parentSupport"
+              ],
+              "properties": {
+                "studentFeedback": {
+                  "$ref": "#/$defs/TransitionStudentWeeklyFeedback"
+                },
+                "parentSupport": {
+                  "$ref": "#/$defs/TransitionParentSupportFeedback"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "trace",
+            "safetyAlert",
+            "forCompanion"
+          ],
+          "properties": {
+            "mode": {
+              "const": "safety"
+            },
+            "trace": {
+              "$ref": "#/$defs/TransitionFeedbackTrace"
+            },
+            "safetyAlert": {
+              "$ref": "#/$defs/TransitionSafetyAlert"
+            },
+            "forCompanion": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "recommendedMode",
+                "adultHelpOpening"
+              ],
+              "properties": {
+                "recommendedMode": {
+                  "const": "adult_referral"
+                },
+                "adultHelpOpening": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "TransitionRuleId": {
+      "enum": [
+        "rule-safety-crisis-override",
+        "rule-transition-academic-load",
+        "rule-transition-family-expectation",
+        "rule-mindset-fixed-attribution",
+        "rule-efficacy-mastery-evidence",
+        "rule-efficacy-cold-start",
+        "rule-srl-time-sleep-balance",
+        "rule-scaffolding-decompose",
+        "rule-sel-empathy-first",
+        "rule-sel-peer-teacher-help"
+      ]
+    },
+    "TransitionTheoryId": {
+      "enum": [
+        "school_transition_stage_env_fit",
+        "growth_mindset",
+        "self_efficacy",
+        "self_regulated_learning",
+        "scaffolding",
+        "social_emotional_learning"
+      ]
+    },
+    "TransitionCoreInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "studentContext": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radarScores": {
+              "$ref": "#/$defs/RadarScores"
+            },
+            "baselineScores": {
+              "$ref": "#/$defs/RadarScores"
+            },
+            "tasks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "dimension": {
+                    "$ref": "#/$defs/RadarDimensionKey"
+                  },
+                  "completed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "dimension",
+                  "completed"
+                ]
+              }
+            },
+            "logs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "dimension": {
+                    "$ref": "#/$defs/RadarDimensionKey"
+                  },
+                  "source": {
+                    "enum": [
+                      "task",
+                      "custom",
+                      "ai"
+                    ]
+                  }
+                },
+                "required": [
+                  "dimension",
+                  "source"
+                ]
+              }
+            },
+            "latestStudentInput": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "inputSource": {
+              "enum": [
+                "text",
+                "speech_transcript"
+              ]
+            }
+          }
+        },
+        "crossSkillSignals": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "visionScene": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "sceneType": {
+                      "enum": [
+                        "schedule",
+                        "exam",
+                        "contact"
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "caution": {
+                      "type": "string"
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "sceneType"
+                  ]
+                }
+              ]
+            },
+            "companionContext": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "mode": {
+                      "enum": [
+                        "socratic",
+                        "treehole"
+                      ]
+                    },
+                    "completedBreathing": {
+                      "type": "boolean"
+                    },
+                    "recentEmotionalTheme": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "safetyConcern": {
+                      "enum": [
+                        "reported",
+                        "immediate"
+                      ]
+                    },
+                    "recognitionSafetyCheck": {
+                      "const": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "TransitionFeedbackContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "signals": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "enum": [
+                "student_statement",
+                "missing"
+              ]
+            },
+            "speech": {
+              "enum": [
+                "student_confirmed",
+                "pending_confirmation",
+                "missing"
+              ]
+            },
+            "vision": {
+              "enum": [
+                "student_confirmed",
+                "pending_confirmation",
+                "missing"
+              ]
+            }
+          },
+          "required": [
+            "text",
+            "speech",
+            "vision"
+          ]
+        },
+        "recordEvidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source": {
+                "enum": [
+                  "progress_log",
+                  "micro_task",
+                  "starter_checklist"
+                ]
+              },
+              "dimension": {
+                "$ref": "#/$defs/RadarDimensionKey"
+              },
+              "occurredOn": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          }
+        },
+        "period": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "startDate": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "endDate": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          "required": [
+            "startDate",
+            "endDate"
+          ]
+        },
+        "sharingScopeId": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "parentSharing": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "status": {
+                  "const": "withheld"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "status": {
+                  "const": "granted"
+                },
+                "approvedFocus": {
+                  "$ref": "#/$defs/RadarDimensionKey"
+                },
+                "scopeId": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "required": [
+                "status",
+                "approvedFocus",
+                "scopeId"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}
