@@ -1,5 +1,8 @@
 import { GoogleGenAI, Type } from '@google/genai';
 
+// Release lock. Reopening requires server-side access, quota and privacy controls.
+const PAID_API_ENABLED = false;
+
 const MODEL = 'gemini-2.5-flash';
 const MAX_TEXT_LENGTH = 60;
 const ALLOWED_ABILITIES = new Set([
@@ -100,6 +103,11 @@ function normalizeResult(parsed) {
 }
 
 export default async function handler(req, res) {
+  if (!PAID_API_ENABLED) {
+    sendJson(res, 503, { code: 'external_ai_disabled', error: '外部 AI 服務目前停用。' });
+    return;
+  }
+
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
     res.setHeader('Allow', 'POST, OPTIONS');
@@ -193,8 +201,8 @@ export default async function handler(req, res) {
     // Final safety clamp: valid entries always award exactly 4 points.
     if (result.valid) result.points = 4;
     sendJson(res, 200, result);
-  } catch (error) {
-    console.error('[api/classify-step] Gemini request failed:', error);
+  } catch {
+    console.error('[api/classify-step] Model request failed.');
     sendJson(res, 502, { error: 'AI 服務暫時無法辨識，請稍後再試。' });
   }
 }

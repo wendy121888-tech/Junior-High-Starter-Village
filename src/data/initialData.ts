@@ -160,30 +160,3 @@ export const TREEHOLE_PROMPTS = [
   '好怕這次段考退步，回家不知道怎麼面對爸媽',
   '看到隔壁同學都考 95 分，我突然覺得好焦慮',
 ];
-
-export const RESEARCH_INSIGHTS = [
-  {
-    stat: '2.86 / 5',
-    label: '課業與時間適應度最低',
-    detail: '國一科目突然變多且變難，學生最常卡在時間分配與課業跟不上。',
-    tone: 'amber',
-  },
-  {
-    stat: '55%',
-    label: '陷入高壓與無奈情緒',
-    detail: '頻繁小考加上晚間補習或社團，超過半數新生感到身心疲憊。',
-    tone: 'rose',
-  },
-  {
-    stat: '50.0%',
-    label: '害怕辜負師長與家長期待',
-    detail: '45.5% 同時伴隨成績排名不安，越想達標反而越容易失眠熬夜。',
-    tone: 'indigo',
-  },
-  {
-    stat: '45.5%',
-    label: '最渴望鼓勵而非比較與責備',
-    detail: '孩子不是不努力，而是希望父母看見「努力的過程」而不是只問名次。',
-    tone: 'emerald',
-  },
-] as const;
