@@ -94,7 +94,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     return '剛踏入村莊的勇者';
   }, [level]);
   void adventurerTitle;
-
   const topGrowthDim = useMemo(() => {
     if (!scores || !baselineScores) return;
     return DIMENSIONS.map((d) => ({

@@ -9,6 +9,7 @@ import {
   RadarScores,
   WeeklyReportData,
 } from '../types/village';
+import { buildLocalCompanionReply } from './localCompanionEngine';
 
 export interface CompanionReplyResult {
   content: string;
@@ -33,50 +34,64 @@ export async function getCompanionReply(
   history: ChatMessage[],
   mentorId: MentorId = DEFAULT_MENTOR_ID
 ): Promise<CompanionReplyResult> {
-  const response = await fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      mode,
-      mentorId,
-      message: userMessage,
-      history: history.map((message) => ({
-        role: message.role,
-        content: message.content,
-      })),
-    }),
-  });
-
-  if (!response.ok) {
-    const errorBody = (await response.json().catch(() => null)) as {
-      error?: string;
-    } | null;
-    throw new Error(
-      errorBody?.error ?? `AI 學長姐暫時無法回覆（HTTP ${response.status}）`
-    );
-  }
-
-  const contentType = response.headers.get('content-type') ?? '';
-  if (!contentType.includes('application/json')) {
-    throw new Error(
-      '找不到 /api/chat 服務，請確認已使用 Vercel 或支援 Serverless Functions 的環境執行。'
-    );
-  }
-
-  const data = (await response.json()) as Partial<CompanionReplyResult>;
-  if (typeof data.content !== 'string' || !data.content.trim()) {
-    throw new Error('AI 回覆格式不正確，請再送出一次。');
-  }
-
-  return {
-    content: data.content.trim(),
-    hintTag:
-      data.hintTag ??
-      `${MENTORS[mentorId].name}・${
-        mode === 'socratic' ? 'Gemini 蘇格拉底引導' : 'Gemini 樹洞溫暖陪伴'
-      }`,
-    isLiveAI: true,
+  const localFallback = (reason?: string): CompanionReplyResult => {
+    const local = buildLocalCompanionReply(mode, userMessage, history, mentorId);
+    if (reason) {
+      console.info('[companion] fallback to local rules:', reason);
+    }
+    return local;
   };
+
+  // 雙軌式對話：離線時直接走本機規則，避免無效等待。
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return localFallback('offline');
+  }
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode,
+        mentorId,
+        message: userMessage,
+        history: history.map((message) => ({
+          role: message.role,
+          content: message.content,
+        })),
+      }),
+    });
+
+    const contentType = response.headers.get('content-type') ?? '';
+    if (!response.ok) {
+      const errorBody = contentType.includes('application/json')
+        ? ((await response.json().catch(() => null)) as { error?: string } | null)
+        : null;
+      return localFallback(errorBody?.error ?? `http_${response.status}`);
+    }
+
+    if (!contentType.includes('application/json')) {
+      return localFallback('non_json_response');
+    }
+
+    const data = (await response.json()) as Partial<CompanionReplyResult>;
+    if (typeof data.content !== 'string' || !data.content.trim()) {
+      return localFallback('invalid_payload');
+    }
+
+    return {
+      content: data.content.trim(),
+      hintTag:
+        data.hintTag ??
+        `${MENTORS[mentorId].name}・${
+          mode === 'socratic' ? 'Gemini 蘇格拉底引導' : 'Gemini 樹洞溫暖陪伴'
+        }`,
+      isLiveAI: data.isLiveAI !== false,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'unknown_error';
+    return localFallback(message);
+  }
 }
 
 export function buildVisionMockReply(
