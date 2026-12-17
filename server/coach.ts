@@ -1,3 +1,4 @@
+import type {IncomingMessage,ServerResponse} from 'node:http'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { validCard, describe, acceptable } from '../src/services/coach.ts'
 
@@ -58,4 +59,16 @@ export async function serve(req:{method?:string;headers:import('node:http').Inco
     if(!signal.aborted&&acceptable(text))return {status:200,text,source:'gemini'}
   }catch{ /* Never forward provider errors or request contents. */ }
   return {status:503}
+}
+
+// For a separately reviewed adult research deployment only. No school route imports this module.
+export async function researchHandler(req:IncomingMessage,res:ServerResponse){
+  const controller=new AbortController()
+  res.once('close',()=>controller.abort())
+  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(12000)])
+  res.setHeader('Cache-Control','private, no-store')
+  res.setHeader('Content-Type','application/json')
+  const outcome=await Promise.race([serve(req,signal),new Promise<{status:number}>(resolve=>
+    signal.addEventListener('abort',()=>resolve({status:504}),{once:true}))])
+  if(!res.destroyed){res.statusCode=outcome.status;res.end(JSON.stringify(outcome))}
 }
