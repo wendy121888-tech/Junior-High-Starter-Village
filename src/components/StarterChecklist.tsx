@@ -52,8 +52,9 @@ const CATEGORIES: Array<TaskItem["category"]> = [
   "第一週新手微任務",
 ];
 
-export const StarterChecklist: React.FC<{ onCompletionChange?: (id: string, checked: boolean) => void; onStorageUnavailable?: () => void }> = ({ onCompletionChange, onStorageUnavailable }) => {
-  const [checkedIds, setCheckedIds] = useState<string[]>(() => {
+export const StarterChecklist: React.FC<{ controlledIds?: string[]; onCompletionChange?: (id: string, checked: boolean) => void; onStorageUnavailable?: () => void }> = ({ controlledIds, onCompletionChange, onStorageUnavailable }) => {
+  const [localIds, setCheckedIds] = useState<string[]>(() => {
+    if (controlledIds) return [];
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (!saved) return [];
@@ -66,23 +67,25 @@ export const StarterChecklist: React.FC<{ onCompletionChange?: (id: string, chec
     }
   });
 
+  const checkedIds = controlledIds ?? localIds;
   useEffect(() => {
+    if (controlledIds) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedIds));
     } catch {
       onStorageUnavailable?.();
     }
-  }, [checkedIds, onStorageUnavailable]);
+  }, [checkedIds, controlledIds, onStorageUnavailable]);
 
   const toggleTask = (id: string, checked: boolean) => {
     if (checkedIds.includes(id) === checked) return;
-    setCheckedIds(prev => checked
+    if (!controlledIds) setCheckedIds(prev => checked
       ? (prev.includes(id) ? prev : [...prev, id])
       : prev.filter(item => item !== id));
     onCompletionChange?.(id, checked);
   };
 
-  const completedCount = checkedIds.length;
+  const completedCount = controlledIds ? TASKS.filter(task => controlledIds.includes(task.id)).length : checkedIds.length;
   const totalCount = TASKS.length;
   const progressPercent = Math.round((completedCount / totalCount) * 100);
 
