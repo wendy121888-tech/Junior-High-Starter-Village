@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import {
   AudioLines,
   Check,
@@ -23,6 +23,7 @@ import {
 import { MENTOR_LIST, MENTORS, DEFAULT_MENTOR_ID, MentorId } from '../data/mentors';
 import { SOCRATIC_PROMPTS, TREEHOLE_PROMPTS } from '../data/initialData';
 import {
+  getCompanionReply,
   getVisionSceneReply,
   VisionSceneExample,
   VisionSceneResult,
@@ -63,6 +64,7 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     Record<CompanionMode, ChatMessage[]>
   >({ socratic: [], treehole: [] });
   const [input, setInput] = useState('');
+  const [isSending, setIsSending] = useState(false);
   const [feedback, setFeedback] = useState<TransitionFeedbackBundle | null>(null);
   const [voiceDraft, setVoiceDraft] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
@@ -228,8 +230,8 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     setFeedback(result);
   }
 
-  const handleSend = (textOverride?: string) => {
-    if (recognitionRef.current || (textOverride !== undefined && voiceDraft)) return;
+  const handleSend = async (textOverride?: string) => {
+    if (recognitionRef.current || (textOverride !== undefined && voiceDraft) || isSending) return;
     const text = (textOverride ?? input).trim();
     if (!text || text === lastLocalTurn.current) return;
     const result = analyzeCompanionTurn(text, mode, voiceDraft ? 'confirmed_voice' : 'text');
@@ -247,16 +249,52 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     safetyActive.current = false;
     setFeedback(result);
     lastLocalTurn.current = text;
-    const reply = formatCompanionFeedback(result.forCompanion);
+    const localReply = formatCompanionFeedback(result.forCompanion);
     const timestamp = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
     const id = ++messageSequence.current;
-    setMessagesByMode(prev => ({
+    const userMessage: ChatMessage = { id: 'user-' + id, role: 'user', mode, content: text, timestamp };
+
+    // 先顯示 v2 本機安心回饋（立即可用），再嘗試雙軌後端 AI 增強回覆。
+    setMessagesByMode((prev) => ({
       ...prev,
-      [mode]: [...prev[mode],
-        { id: 'user-' + id, role: 'user', mode, content: text, timestamp },
-        { id: 'local-' + id, role: 'ai', mode, content: reply, hintTag: '本地談心回饋', timestamp }],
+      [mode]: [
+        ...prev[mode],
+        userMessage,
+        { id: 'local-' + id, role: 'ai', mode, content: localReply, hintTag: '本地安心回饋', timestamp },
+      ],
     }));
-    playReply(reply, mentorId, mode === 'treehole' ? 'comfort' : 'encourage');
+    playReply(localReply, mentorId, mode === 'treehole' ? 'comfort' : 'encourage');
+
+    // 雙軌：優先後端 Gemini（/api/chat）；失敗/離線由 aiService 自動退回 localCompanionEngine 本機規則。
+    setIsSending(true);
+    try {
+      const historyForApi = [...messagesByMode[mode], userMessage];
+      const reply = await getCompanionReply(mode, text, historyForApi, mentorId);
+
+      if (reply.content.trim() && reply.content.trim() !== localReply.trim()) {
+        const aiTimestamp = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+        const aiMessage: ChatMessage = {
+          id: `ai-${Date.now()}`,
+          role: 'ai',
+          mode,
+          content: reply.content,
+          hintTag: reply.hintTag,
+          timestamp: aiTimestamp,
+        };
+        setMessagesByMode((prev) => ({ ...prev, [mode]: [...prev[mode], aiMessage] }));
+        if (!reply.isLiveAI) {
+          setVoiceNotice('目前後端 AI 暫時不可用，已自動切換本機陪伴模式（對話不中斷）。');
+        }
+        playReply(reply.content, mentorId, mode === 'treehole' ? 'comfort' : 'encourage');
+      } else if (!reply.isLiveAI) {
+        setVoiceNotice('目前使用本機陪伴模式（離線或 AI 暫時不可用），我還是會一直陪你。');
+      }
+    } catch (error) {
+      console.error('Unable to get a companion reply:', error);
+      setVoiceNotice('後端 AI 這次沒有回應，已保留本機安心回饋。');
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const handleStartListening = () => {
@@ -844,13 +882,16 @@ export const AICompanion: React.FC<AICompanionProps> = ({
                 key={prompt}
                 type="button"
                 onClick={() => void handleSend(prompt)}
-                disabled={isCapturing || voiceDraft}
+                disabled={isCapturing || voiceDraft || isSending}
                 className="rounded-full border border-[var(--border-warm)] bg-[var(--bg-warm-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--text-warm)] transition hover:bg-[var(--bg-peach-soft)] disabled:opacity-50"
               >
                 {prompt}
               </button>
             ))}
           </div>}
+          <p className="rounded-xl border border-amber-100 bg-amber-50/70 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
+            小提醒：這裡是安心練習的小天地，<span className="font-bold">請不要輸入真實姓名、地址、電話、學校座號</span>等個人隱私。
+          </p>
 
           {!safetyFeedback && <div className="max-h-64 space-y-3 font-sans overflow-y-auto rounded-3xl border border-[var(--border-soft)] bg-white p-4">
             <h3 className="text-sm font-extrabold text-[var(--text-main)]">談心紀錄</h3>
@@ -953,3 +994,4 @@ export const AICompanion: React.FC<AICompanionProps> = ({
     </section>
   );
 };
+

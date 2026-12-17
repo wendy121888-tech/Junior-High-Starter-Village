@@ -77,23 +77,45 @@ function normalizeHistory(history) {
   return normalized;
 }
 
-function buildSystemInstruction(mode, mentor) {
+function detectConversationSignals(history = [], message = '') {
+  const lastAi = [...history].reverse().find((item) => item?.role === 'model')?.parts?.[0]?.text ?? '';
+  const lastUser = [...history].reverse().find((item) => item?.role === 'user')?.parts?.[0]?.text ?? '';
+  const norm = (s) => String(s).toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+  const repeated = norm(lastUser) && norm(lastUser) === norm(message);
+  const confused = /不懂|看不懂|不會|怎麼|為什麼|什麼意思|卡關|搞混|分不清|如何|怎辦|\?|？/.test(message);
+  const emotional = /焦慮|緊張|害怕|怕|累|煩|崩潰|哭|難過|沮喪|壓力|失眠|熬夜|擔心|不安|生氣|挫折|想放棄/.test(message);
+  return { repeated, confused, emotional, lastAi };
+}
+
+function buildSystemInstruction(mode, mentor, signals = {}) {
+  const antiLoop = signals.repeated
+    ? '學生連續表達類似困惑：不要重複上次句型，換一個更白話的小比喻，並縮小成更小的一步。'
+    : '避免重複上一則回覆的開場白與句型。';
+  const confusionRule = signals.confused
+    ? '若學生在問「為什麼/不懂/怎麼辦」，先用白話解釋概念或原因，再引導。'
+    : '若學生有疑問或卡關，先用白話解釋再引導。';
+  const emotionRule = signals.emotional
+    ? '學生有情緒：第一句先同理與接住感受，再給下一步。'
+    : '若偵測到情緒，先同理再引導。';
+
   const modeInstruction =
     mode === 'treehole'
       ? `你是「國中新手村」學長姐「${mentor.name}」，陪國一新生聊心情。
 規則：
-1. 用溫柔繁體中文，先接住情緒，不說教、不比較分數。
-2. 給 1 個很小、馬上做得到的小行動，可提醒用「2 分鐘呼吸減壓」。
-3. 每次回覆 3～4 句話、100 字以內，分段清楚，可用**重點粗體**，像 LINE 一樣好讀。`
+1. 用溫柔繁體中文，${emotionRule}不說教、不比較分數、不貼標籤。
+2. ${confusionRule}給 1 個很小、馬上做得到的小行動，優先可用「2 分鐘呼吸減壓」或「10 分鐘小任務」。
+3. 每次回覆 3～4 句、100 字以內，分段清楚，可用**重點粗體**，像 LINE 一樣好讀。
+4. ${antiLoop}`
       : `你是「國中新手村」學長姐「${mentor.name}」，幫國一新生拆解課業卡關。
 規則：
-1. 用溫暖繁體中文，像學長姐傳 LINE。
-2. 不直接給答案，用蘇格拉底引導：先肯定，再用小比喻拆解，最後只問 1 個小問題。
-3. 每次回覆 3～4 句話、100 字以內，分段清楚，可用**重點粗體**。`;
+1. 用溫暖繁體中文，像學長姐傳 LINE。${emotionRule}
+2. ${confusionRule}不直接給完整答案；用蘇格拉底引導：先肯定，再用白話小比喻拆解，最後只問 1 個小問題。
+3. 每次回覆 3～4 句、100 字以內，分段清楚，可用**重點粗體**。
+4. ${antiLoop}`;
 
   return `${modeInstruction}
 角色：${mentor.role}，擅長${mentor.specialty}。${mentor.voiceStyle}
-以「${mentor.name}」自稱，不重複上次開場白。`;
+以「${mentor.name}」自稱。不要要求或洩漏真實姓名、地址、電話等個資；若學生提到隱私，溫柔提醒只分享讓你舒服的範圍。`;
 }
 
 export default async function handler(req, res) {
@@ -161,22 +183,31 @@ export default async function handler(req, res) {
     contents.push({ role: 'user', parts: [{ text: message }] });
   }
 
+  const signals = detectConversationSignals(contents, message);
+
   try {
     const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
       model: MODEL,
       contents,
       config: {
-        systemInstruction: buildSystemInstruction(mode, mentor),
-        temperature: 0.9,
-        maxOutputTokens: 1024,
+        systemInstruction: buildSystemInstruction(mode, mentor, signals),
+        temperature: signals.repeated ? 0.95 : 0.85,
+        maxOutputTokens: 512,
         thinkingConfig: { thinkingBudget: 0 },
       },
     });
 
-    const content = (response.text ?? '').trim();
+    const content = (response.text ?? '').replace(/\s+$/,'').trim();
     if (!content) {
       sendJson(res, 502, { error: 'AI 沒有回傳內容，請再試一次。' });
+      return;
+    }
+
+    // 簡單防鬼打牆：若模型仍幾乎重複上一句，請前端可退回本機規則（回傳 502 觸發 fallback）
+    const lastAi = signals.lastAi ? String(signals.lastAi).trim() : '';
+    if (lastAi && content === lastAi) {
+      sendJson(res, 502, { error: 'AI 回覆重複，改用本機陪伴模式。' });
       return;
     }
 
