@@ -35,6 +35,7 @@ import MentorAvatar, { MentorAnimationState, MentorEmotion } from './MentorAvata
 import MentorSchoolScene from './MentorSchoolScene';
 
 interface AICompanionProps {
+  growthPreview?: boolean;
   onBoostResilience: (reason: string) => void;
 }
 
@@ -53,6 +54,7 @@ function stopRecognition(recognition: SpeechRecognitionLike | null) {
 
 export const AICompanion: React.FC<AICompanionProps> = ({
   onBoostResilience,
+  growthPreview,
 }) => {
   const [mode, setMode] = useState<CompanionMode>('socratic');
   const [mentorId, setMentorId] = useState<MentorId>(DEFAULT_MENTOR_ID);
@@ -910,11 +912,11 @@ export const AICompanion: React.FC<AICompanionProps> = ({
 
           {breathingDone ? (
             <div className="rounded-2xl border border-dashed border-[var(--border-warm)] bg-[var(--bg-peach-soft)] p-3 text-center text-xs font-bold text-[var(--text-warm)]">
-              ✨ 已經接住自己 2 分鐘了！「情緒韌性」雷達圖已自動 +3 分！
+              {growthPreview ? '✨ 已完成 2 分鐘呼吸練習。' : '✨ 已經接住自己 2 分鐘了！「情緒韌性」雷達圖已自動 +3 分！'}
             </div>
           ) : (
             <p className="text-center text-xs leading-relaxed text-[var(--text-muted)]">
-              覺得心慌或書看不進去時，先跟著光圈呼吸 2 分鐘，完成後會幫「情緒韌性」補血！
+              {growthPreview ? '覺得心慌或書看不進去時，可以跟著光圈呼吸 2 分鐘。' : '覺得心慌或書看不進去時，先跟著光圈呼吸 2 分鐘，完成後會幫「情緒韌性」補血！'}
             </p>
           )}
 

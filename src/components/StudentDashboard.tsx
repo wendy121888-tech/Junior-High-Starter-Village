@@ -35,20 +35,22 @@ import {
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend);
 
 interface StudentDashboardProps {
-  scores: RadarScores;
-  baselineScores: RadarScores;
+  growthDate?: string;
+  scores?: RadarScores;
+  baselineScores?: RadarScores;
   tasks: MicroTask[];
   logs: ProgressLogEntry[];
-  level: number;
-  xp: number;
-  nextLevelXp: number;
+  level?: number;
+  xp?: number;
+  nextLevelXp?: number;
   onToggleTask: (taskId: string) => void;
   onAddCustomProgress: (text: string, dimension: RadarDimensionKey, points?: number, occurredOn?: string) => void;
-  onResetDemo: () => void;
+  onResetDemo?: () => void;
   onGoToReport: () => void;
 }
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({
+  growthDate,
   scores,
   baselineScores,
   tasks,
@@ -77,6 +79,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const allDone = tasks.length > 0 && completedCount === tasks.length;
 
   const totalGrowth = useMemo(() => {
+    if (!scores || !baselineScores) return;
     return DIMENSIONS.reduce(
       (sum, d) => sum + Math.max(0, scores[d.key] - baselineScores[d.key]),
       0
@@ -84,6 +87,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   }, [scores, baselineScores]);
 
   const adventurerTitle = useMemo(() => {
+    if (level === undefined) return;
     if (level >= 4) return '星光破關見習生';
     if (level >= 3) return '晨曦穩步探索者';
     if (level >= 2) return '微光新手旅人';
@@ -92,6 +96,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   void adventurerTitle;
 
   const topGrowthDim = useMemo(() => {
+    if (!scores || !baselineScores) return;
     return DIMENSIONS.map((d) => ({
       ...d,
       delta: Math.max(0, scores[d.key] - baselineScores[d.key]),
@@ -104,7 +109,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       datasets: [
         {
           label: '今天的自己',
-          data: DIMENSIONS.map((d) => scores[d.key]),
+          data: scores ? DIMENSIONS.map((d) => scores[d.key]) : [],
           backgroundColor: 'rgba(46, 111, 94, 0.28)',
           borderColor: '#2E6F5E',
           borderWidth: 2.5,
@@ -116,7 +121,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         },
         {
           label: '昨天的基準線',
-          data: DIMENSIONS.map((d) => baselineScores[d.key]),
+          data: baselineScores ? DIMENSIONS.map((d) => baselineScores[d.key]) : [],
           backgroundColor: 'rgba(217, 119, 54, 0.16)',
           borderColor: '#D97736',
           borderWidth: 2,
@@ -202,7 +207,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       setAiFeedback({ type: 'warning', text: safety.safetyAlert.guidance });
       return;
     }
-    const date = occurredOn || localCalendarDate();
+    const date = occurredOn || growthDate || localCalendarDate();
     if (!confirmedAction || !isCompletedActionDate(date)) {
       setAiFeedback({ type: 'warning', text: '請選擇有效的行動日期，並確認是你已經完成的事。' });
       return;
@@ -218,17 +223,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     setConfirmedAction(false);
     setJustAdded(true);
     setAiFeedback({
-      type: 'success', text: '已記下你確認完成的小行動。分類與分數只用於原有的遊戲化回饋。',
+      type: 'success', text: growthDate ? '已加入當日紀錄，請查看上方保存狀態。' : '已記下你確認完成的小行動。分類與分數只用於原有的遊戲化回饋。',
       abilityLabel: dim.label, points,
     });
     window.setTimeout(() => setJustAdded(false), 1800);
   };
 
-  const xpPercent = Math.min(100, Math.round((xp / Math.max(1, nextLevelXp)) * 100));
+  const xpPercent = xp !== undefined && nextLevelXp !== undefined && Math.min(100, Math.round((xp / Math.max(1, nextLevelXp)) * 100));
 
   return (
     <div className="space-y-6">
       {/* Top RPG Adventurer Banner */}
+      {!growthDate && topGrowthDim && totalGrowth !== undefined && (
       <section className="relative overflow-hidden rounded-3xl border border-[var(--border-warm)] bg-morning-wash p-6 shadow-xs sm:p-7">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="space-y-3">
@@ -278,7 +284,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </div>
           </div>
         </div>
-      </section>
+      </section>)}
 
       {/* Main Two-Column Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -288,12 +294,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-xl font-extrabold text-stone-800">🎯 今日任務</h3>
+                  <h3 className="text-xl font-extrabold text-stone-800">🎯 {growthDate ? growthDate + ' 任務' : '今日任務'}</h3>
                   <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700">已完成 {completedCount}/{tasks.length}</span>
                 </div>
-                <p className="mt-2 text-[15px] leading-relaxed text-stone-600">點一下打卡，能力值立刻 +UP！</p>
+                <p className="mt-2 text-[15px] leading-relaxed text-stone-600">{growthDate ? '點一下記錄完成，再點一次取消。' : '點一下打卡，能力值立刻 +UP！'}</p>
               </div>
-              <button
+              {!growthDate && (<button
                 type="button"
                 onClick={onResetDemo}
                 className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-muted)] transition hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] cursor-pointer"
@@ -301,7 +307,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>重置範例</span>
-              </button>
+              </button>)}
             </div>
 
             {allDone && (
@@ -347,12 +353,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         <span
                           className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-extrabold ${dim.bgClass} ${dim.textClass} ${dim.borderClass}`}
                         >
-                          {dim.shortLabel} +{task.points} EXP
+                          {dim.shortLabel}{!growthDate && ` +${task.points} EXP`}
                         </span>
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-stone-500">{task.description}</p>
                       <p className="mt-2 text-[11px] font-medium text-stone-400">
-                        {task.completed ? '已記錄這一步，做得很好' : '點擊打卡，為今天的自己加一分'}
+                        {task.completed ? '已記錄這一步，做得很好' : growthDate ? '點一下記錄這項行動' : '點擊打卡，為今天的自己加一分'}
                       </p>
                     </div>
                   </button>
@@ -368,7 +374,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 <Sparkles className="h-5 w-5 text-[var(--color-accent)]" />
                 <span>記下一件「今日小進步」</span>
               </h3>
-              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-extrabold text-amber-700">📝 +4 EXP</span>
+              {!growthDate && (<span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-extrabold text-amber-700">📝 +4 EXP</span>)}
             </div>
             <p className="mt-2 text-[15px] leading-relaxed text-stone-600">
               寫下你已經做到的一件小事，也可以補登過去完成的行動。
@@ -384,6 +390,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   type="text"
                   value={customText}
                   onChange={(e) => {
+                    if (growthDate && !occurredOn) setOccurredOn(growthDate);
                     setCustomText(e.target.value);
                     setConfirmedAction(false);
                     if (aiFeedback) setAiFeedback(null);
@@ -399,9 +406,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               </div>
 
               <div className="flex flex-wrap gap-3 text-sm">
-                <label className="flex flex-col gap-1 font-semibold">行動日期（留空表示今天）
+                <label className="flex flex-col gap-1 font-semibold">行動日期（留空表示{growthDate ?? '今天'}）
                   <input type="date" value={occurredOn} max={localCalendarDate()}
-                    onChange={event => { setOccurredOn(event.target.value); setConfirmedAction(false); }}
+                    onChange={event => { setOccurredOn(event.target.value || (customText ? growthDate ?? '' : '')); setConfirmedAction(false); }}
                     className="rounded-xl border border-[var(--border-soft)] px-3 py-2" />
                 </label>
                 <label className="flex flex-col gap-1 font-semibold">選擇行動分類
@@ -430,7 +437,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   aria-live="polite"
                 >
                   {aiFeedback.type === 'success' && aiFeedback.abilityLabel ? (
-                    <p className="font-bold">🎯 行動分類：{aiFeedback.abilityLabel} +{aiFeedback.points ?? 4} EXP</p>
+                    <p className="font-bold">🎯 行動分類：{aiFeedback.abilityLabel}{!growthDate && ` +${aiFeedback.points ?? 4} EXP`}</p>
                   ) : null}
                   <p className={aiFeedback.type === 'success' && aiFeedback.abilityLabel ? 'mt-1 leading-relaxed' : 'leading-relaxed'}>
                     {aiFeedback.text}
@@ -454,6 +461,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
         {/* Right: Radar Chart + Dimension Breakdown + Logs */}
         <div className="space-y-6 lg:col-span-6">
+          {!growthDate && scores && baselineScores && (
           <div className="rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 shadow-xs sm:p-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
@@ -508,7 +516,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 );
               })}
             </div>
-          </div>
+          </div>)}
 
           <TransitionInsightsCard />
 
@@ -517,7 +525,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h3 className="text-base font-extrabold text-stone-800">冒險日誌：你的努力軌跡</h3>
-                <p className="mt-1 text-xs text-stone-500">每一筆小紀錄，都是之後溫暖週報的素材。</p>
+                <p className="mt-1 text-xs text-stone-500">{growthDate ?? '每一筆小紀錄，都是之後溫暖週報的素材。'}</p>
               </div>
               <span className="rounded-full bg-[var(--bg-page)] px-2.5 py-1 text-[11px] font-semibold text-stone-500">
                 共 {logs.length} 筆
@@ -550,7 +558,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         </div>
                       </div>
                       <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${dim.bgClass} ${dim.textClass}`}>
-                        {dim.shortLabel} +{entry.points}
+                        {dim.shortLabel}{!growthDate && ` +${entry.points}`}
                       </span>
                     </div>
                   );
