@@ -1,0 +1,126 @@
+import type { RadarDimensionKey } from '../types/village.ts'
+import { breathingId } from '../services/dailyGrowth/compatibility.ts'
+
+export interface PresetGrowthAction {
+  readonly id: string
+  readonly dimension: RadarDimensionKey
+  readonly title: string
+  readonly description: string
+  readonly source: 'preset'
+  readonly creditId?: string
+  readonly sortOrder: number
+}
+
+// IDs are permanent. Retire removed IDs instead of reusing them for another action.
+function preset(id: string, dimension: RadarDimensionKey, sortOrder: number,
+  title: string, description: string, creditId?: string): PresetGrowthAction {
+  return Object.freeze({ id, dimension, sortOrder, title, description, source: 'preset' as const,
+    ...(creditId === undefined ? {} : { creditId }) })
+}
+
+export const dailyGrowthActions = Object.freeze([
+  preset('preset:time:wake', 'time', 1, '準時起床',
+    '鬧鐘響了就起身，留時間吃早餐。'),
+  preset('preset:time:arrive', 'time', 2, '準時到校',
+    '算好路程，在上課前抵達學校。'),
+  preset('preset:time:pack', 'time', 3, '事先整理書包',
+    '睡前照課表把明天的課本放進書包。'),
+  preset('preset:time:plan', 'time', 4, '規劃今日行程',
+    '寫下今天想做的事，排出先後順序。'),
+  preset('preset:time:review', 'time', 5, '依照計畫複習',
+    '在自己安排的時段複習一段課文。'),
+  preset('preset:time:gaps', 'time', 6, '善用零碎時間',
+    '等車時翻看幾張單字卡。'),
+  preset('preset:time:start', 'time', 7, '減少拖延',
+    '把想晚點再做的事，先做一小部分。'),
+  preset('preset:time:phone', 'time', 8, '管理手機使用時間',
+    '設定提醒，時間到了就把手機收起來。'),
+  preset('preset:time:finish', 'time', 9, '準時完成預定事項',
+    '在自己預定的時間內完成一件事。'),
+  preset('preset:time:routine', 'time', 10, '維持規律作息',
+    '到了平常的睡前時間，收好東西準備休息。'),
+
+  preset('preset:comprehension:listen', 'comprehension', 1, '上課專心聽講',
+    '聽完老師的說明，記下一個重點。'),
+  preset('preset:comprehension:ask', 'comprehension', 2, '主動詢問問題',
+    '把卡住的步驟指出來，請老師或同學說明。'),
+  preset('preset:comprehension:review', 'comprehension', 3, '複習課堂內容',
+    '闔上課本，試著回想今天學了什麼。'),
+  preset('preset:comprehension:correct', 'comprehension', 4, '訂正錯誤題目',
+    '找出算錯的步驟，再自己算一次。'),
+  preset('preset:comprehension:notes', 'comprehension', 5, '整理學習筆記',
+    '用小標題把筆記裡相近的內容放在一起。'),
+  preset('preset:comprehension:concept', 'comprehension', 6, '理解一個新觀念',
+    '用生活中的例子說明新學的概念。'),
+  preset('preset:comprehension:explain', 'comprehension', 7, '向同學解釋觀念',
+    '用自己的話向同學說明為什麼這樣解。'),
+  preset('preset:comprehension:alternative', 'comprehension', 8, '嘗試不同解題方法',
+    '同一道題，換成畫圖或列表試試看。'),
+  preset('preset:comprehension:research', 'comprehension', 9, '查找額外學習資料',
+    '從圖書館或教學網站找一個補充例子。'),
+  preset('preset:comprehension:reflect', 'comprehension', 10, '反思自己的學習方法',
+    '想想哪種讀法最有幫助，記下下次想怎麼做。'),
+
+  preset('preset:homework:submit', 'homework', 1, '準時繳交作業',
+    '在截止時間前交出一份作業。'),
+  preset('preset:homework:notebook', 'homework', 2, '確認聯絡簿',
+    '對照聯絡簿，找出今天要完成的事。'),
+  preset('preset:homework:complete', 'homework', 3, '完成回家作業',
+    '做完一份老師指定的回家作業。'),
+  preset('preset:homework:late', 'homework', 4, '主動補交作業',
+    '把之前漏交的作業補好，主動交給老師。'),
+  preset('preset:homework:check', 'homework', 5, '檢查作業內容',
+    '交作業前，檢查姓名和有沒有漏答的題目。'),
+  preset('preset:homework:report', 'homework', 6, '提前完成報告',
+    '在截止日前完成報告，留時間再讀一次。'),
+  preset('preset:homework:supplies', 'homework', 7, '準備隔日學用品',
+    '確認明天要用的工具，例如直尺或畫筆。'),
+  preset('preset:homework:independent', 'homework', 8, '獨立完成作業',
+    '先自己讀題，寫出自己的解法。'),
+  preset('preset:homework:group', 'homework', 9, '完成分組作業責任',
+    '做好自己負責的部分，交給組員。'),
+  preset('preset:homework:organize', 'homework', 10, '整理學習資料',
+    '把各科講義分好，放進對應的資料夾。'),
+
+  preset('preset:resilience:identify', 'resilience', 1, '辨認自己的情緒',
+    '停一下，試著說出自己現在的感受。'),
+  preset('preset:resilience:retry', 'resilience', 2, '遇到挫折後重新嘗試',
+    '遇到做不出來的題目，換個步驟再試一次。'),
+  preset('preset:resilience:rest', 'resilience', 3, '感到疲累時適度休息',
+    '讀到累了，先放下書本伸展一下。'),
+  preset('preset:resilience:conflict', 'resilience', 4, '冷靜處理衝突',
+    '意見不合時，先停一停再回應。'),
+  preset('preset:resilience:feedback', 'resilience', 5, '接受他人的建議',
+    '聽完建議，挑一個適合自己的做法試試。'),
+  preset('preset:resilience:help', 'resilience', 6, '主動尋求協助',
+    '告訴信任的人，自己在哪裡需要幫忙。'),
+  preset('preset:resilience:self-talk', 'resilience', 7, '練習正向自我對話',
+    '遇到困難時，對自己說「我可以一步一步來」。'),
+  preset('preset:resilience:regulate', 'resilience', 8, '完成情緒調節練習',
+    '做兩分鐘呼吸練習，或用熟悉的方法放鬆。', breathingId),
+  preset('preset:resilience:express', 'resilience', 9, '適當表達自己的感受',
+    '用「我覺得……」說出感受和需要。'),
+  preset('preset:resilience:effort', 'resilience', 10, '肯定自己的努力',
+    '說出一件今天有用心去做的事。'),
+
+  preset('preset:social:greet', 'social', 1, '主動向同學打招呼',
+    '見到同學時，主動說聲早安。'),
+  preset('preset:social:meet', 'social', 2, '認識新的同學',
+    '向不熟的同學自我介紹，聊聊彼此的興趣。'),
+  preset('preset:social:help', 'social', 3, '主動協助他人',
+    '先問對方需不需要幫忙，再一起處理。'),
+  preset('preset:social:team', 'social', 4, '參與小組合作',
+    '討論時分享一個想法，和組員一起分工。'),
+  preset('preset:social:respect', 'social', 5, '尊重不同意見',
+    '聽完不同的看法，試著了解對方的理由。'),
+  preset('preset:social:teacher', 'social', 6, '主動與老師溝通',
+    '找合適的時間，和老師說明自己的想法。'),
+  preset('preset:social:boundaries', 'social', 7, '適當表達自己的界線',
+    '遇到不舒服的玩笑，清楚說出希望對方停止。'),
+  preset('preset:social:clarify', 'social', 8, '化解人際誤會',
+    '和對方核對發生的事，說明自己的原意。'),
+  preset('preset:social:listen', 'social', 9, '耐心聆聽他人',
+    '等對方說完，再確認自己有沒有聽懂。'),
+  preset('preset:social:thanks', 'social', 10, '向他人表達感謝',
+    '告訴對方，他做的哪件事幫到了你。'),
+])

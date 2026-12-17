@@ -30,7 +30,7 @@ export function projectGrowth(store: GrowthStoreV2, date: string, definitions: M
     for (const item of record.smallProgress) {
       const row: ProgressLogEntry = { id: item.id, text: '', timestamp: record.date, occurredOn: record.date,
         dimension: item.dimension, points: 0, source: 'custom', evidenceOrigin: item.evidenceOrigin }
-      if (!item.legacyId) evidence.push(row)
+      if (!item.legacyId && !item.linkedActionId) evidence.push(row)
       if (record.date === date) logs.push({ ...row, text: item.text })
     }
   }

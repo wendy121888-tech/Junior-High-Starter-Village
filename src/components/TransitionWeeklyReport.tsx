@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { createContext, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Copy, HeartHandshake, Mail } from 'lucide-react';
 import type { RadarDimensionKey } from '../types/village';
 import {
@@ -17,7 +17,10 @@ const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 const control = 'rounded-xl border border-[var(--border-soft)] bg-white px-3 py-2 ' + focusRing;
 const primary = 'min-h-11 rounded-xl bg-[var(--color-primary)] px-4 py-2 font-bold text-white hover:bg-[var(--color-primary-hover)] ' + focusRing;
 
-export function TransitionWeeklyReport({ actionRecords }: { actionRecords?: Parameters<typeof generateTransitionWeeklyReport>[0]['records'] }) {
+export const PrivateSuggestion = createContext<React.ReactNode>(null)
+
+export function TransitionWeeklyReport({ actionRecords }: { actionRecords?: Parameters<typeof generateTransitionWeeklyReport>[0]['records'] & { period?: {startDate:string; endDate:string} } }) {
+  const fixed = actionRecords?.period;
   const id = useId();
   const revision = useRef(0);
   const activeCopy = useRef<number | null>(null);
@@ -25,9 +28,11 @@ export function TransitionWeeklyReport({ actionRecords }: { actionRecords?: Para
   const reportHeading = useRef<HTMLHeadingElement>(null);
   const topicSelect = useRef<HTMLSelectElement>(null);
   const [reflection, setReflection] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [snapshot, setSnapshot] = useState(() => generateTransitionWeeklyReport({ scopeId: 'initial', records: actionRecords }));
+  const [startDate, setStartDate] = useState(fixed?.startDate ?? '');
+  const [endDate, setEndDate] = useState(fixed?.endDate ?? '');
+  const [snapshot, setSnapshot] = useState(() => fixed
+    ? generateTransitionWeeklyReport({ scopeId:'initial', records:actionRecords, period:fixed })
+    : generateTransitionWeeklyReport({ scopeId: 'initial', records: actionRecords }));
   const [topic, setTopic] = useState<RadarDimensionKey | ''>('');
   const [previewOpen, setPreviewOpen] = useState(false);
   const [grant, setGrant] = useState<WeeklyShareGrant>();
@@ -120,7 +125,7 @@ export function TransitionWeeklyReport({ actionRecords }: { actionRecords?: Para
     <div className="space-y-5 font-sans text-sm">
       <form onSubmit={generate} className="space-y-4 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-warm-soft)] p-5 sm:p-6">
         <h3 className="text-base font-extrabold">回顧這段時間</h3>
-        <fieldset className="flex flex-wrap gap-3">
+        {!fixed && <fieldset className="flex flex-wrap gap-3">
           <legend className="mb-2 font-semibold">週報日期區間（選填）</legend>
           <label className="flex flex-col gap-1">開始日期
             <input type="date" value={startDate} onChange={event => { edit(); setStartDate(event.target.value); }} className={control} />
@@ -128,7 +133,7 @@ export function TransitionWeeklyReport({ actionRecords }: { actionRecords?: Para
           <label className="flex flex-col gap-1">結束日期
             <input type="date" value={endDate} onChange={event => { edit(); setEndDate(event.target.value); }} className={control} />
           </label>
-        </fieldset>
+        </fieldset>}
         <label className="block font-semibold" htmlFor={id + '-reflection'}>這段時間，你想回顧哪一件事？（選填）</label>
         <textarea id={id + '-reflection'} rows={3} maxLength={500} value={reflection}
           onChange={event => { edit(); setReflection(event.target.value); }}
@@ -154,9 +159,11 @@ export function TransitionWeeklyReport({ actionRecords }: { actionRecords?: Para
             <h3 ref={reportHeading} tabIndex={-1} className="flex items-center gap-2 text-base font-extrabold">
               <Mail aria-hidden="true" className="size-5 text-[var(--color-primary)]" />給自己的週報
             </h3>
+            {fixed ? <><PrivateSuggestion.Consumer>{slot=>slot}</PrivateSuggestion.Consumer><p>{fixed.startDate} 至 {fixed.endDate}</p></> : (
             <p className="text-xs text-[var(--text-muted)]">
               {snapshot.context.period ? snapshot.context.period.startDate + ' 至 ' + snapshot.context.period.endDate : '尚未設定日期區間'}
             </p>
+            )}
             <p>{feedback.forRadarDashboard.empathyOpening}</p>
             <div className="rounded-2xl border border-[var(--border-warm)] bg-white p-4">
               <h4 className="font-extrabold">行動紀錄</h4>

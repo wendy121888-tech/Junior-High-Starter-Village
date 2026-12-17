@@ -2,8 +2,8 @@ import { Trees, Compass, MessagesSquare, NotebookTabs } from 'lucide-react'
 import type { AppTab } from '../types/village'
 
 const tabs = [
-  ['dashboard', '新手村雷達', 'Growth Dashboard', Compass],
-  ['companion', '陪練與樹洞', 'AI Companion', MessagesSquare],
+  ['dashboard', '成長手帳', 'Growth Dashboard', Compass],
+  ['companion', '陪練與樹洞', 'Local Companion', MessagesSquare],
   ['report', '成長週報', 'Weekly Growth Report', NotebookTabs],
 ] as const
 
@@ -11,8 +11,9 @@ export function GrowthNavigation({ tab, select }: { tab: AppTab; select: (tab: A
   return <header className="flex flex-col gap-3 rounded-3xl bg-[#16463B] p-3 text-white lg:flex-row lg:items-center lg:p-4">
     <div className="flex items-center gap-2 px-1">
       <Trees className="text-[#E8A15B]" size={32} aria-hidden/>
-      <div><h1 className="text-lg font-black">國中新手村</h1>
-        <p className="text-xs">本機測試 · XP、等級及雷達尚未啟用</p></div>
+      <div><h1 className="text-lg font-black">國中新生村 V2.0</h1>
+        <p className="text-xs">Daily Growth Journey｜每日成長旅程</p>
+        <p className="text-xs text-orange-100">記錄每一天的努力，看見每一步的成長。</p></div>
     </div>
     <nav aria-label="主要分頁" className="grid flex-1 grid-cols-3 gap-1">
       {tabs.map(([id, name, english, Icon]) => <button key={id} type="button"

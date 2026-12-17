@@ -79,7 +79,7 @@ export async function getCompanionReply(
   };
 }
 
-function buildVisionMockReply(
+export function buildVisionMockReply(
   example: VisionSceneExample
 ): VisionSceneResult {
   if (example === 'exam') {

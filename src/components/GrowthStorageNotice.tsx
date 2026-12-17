@@ -13,6 +13,7 @@ export function GrowthStorageNotice({ state, controller, editing, eventDraft, on
   const { reason, status, pending, preview } = state
   const button = 'rounded-xl bg-[var(--color-primary)] px-3 py-2 text-white'
   return <section id="storage-notice" tabIndex={-1} className="mb-4 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-warm-soft)] p-4 text-sm">
+    <p className="mb-1 font-semibold">校園學習模式 · 手帳只保存在目前瀏覽器及網站來源，不跨裝置同步。清除網站資料會移除紀錄。</p>
     <p role={reason ? 'alert' : 'status'}>
       {reason && status !== 'conflict' && pending && !state.verifyRaw && '儲存失敗。'}
       {reason ? messages[reason] ?? '原始資料需要確認，已停止寫入。' :

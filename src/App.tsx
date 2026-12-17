@@ -7,8 +7,8 @@ import { LiveDateTime } from './components/LiveDateTime'
 import { useGrowthStore } from './hooks/useGrowthStore'
 import { GrowthStorageNotice } from './components/GrowthStorageNotice'
 import { TransitionWeeklyReport } from './components/TransitionWeeklyReport'
-import { changeEvent, breathingId, createEmptyGrowthStore, projectGrowth, recordProgress, recordTask } from './services/dailyGrowth'
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { changeEvent, breathingId, createEmptyGrowthStore, projectGrowth, recordTask } from './services/dailyGrowth'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { AICompanion } from './components/AICompanion';
 import { ApiKeyModal } from './components/ApiKeyModal';
 import { Navbar } from './components/Navbar';
@@ -259,14 +259,17 @@ function LegacyApp() {
 
 export default App;
 
-// Only the explicit loopback dev sandbox mounts the V2 tree. Production always mounts V1.
+// Keep V1 available only for an explicit local compatibility run.
 export function App() {
-  if (import.meta.env.DEV && import.meta.env.VITE_GROWTH_SANDBOX === '1' &&
-      location.origin === 'http://127.0.0.1:5273') return <GrowthPreview />
-  return <LegacyApp />
+  if (import.meta.env.DEV && location.origin === 'http://127.0.0.1:5274' &&
+      import.meta.env.VITE_LEGACY_PREVIEW === '1') return <LegacyApp />
+  return <GrowthJourney />
 }
 
-function GrowthPreview() {
+function GrowthJourney() {
+  const [Coach] = useState(() => lazy(() => import('./components/JournalCoach')))
+  const [Analytics] = useState(() => lazy(() => import('./components/GrowthAnalytics')))
+  const [DailyJournal] = useState(() => lazy(() => import('./components/DailyJournal')))
   const growth = useGrowthStore()
   const { controller, state } = growth
   const [workspace, setWorkspace] = useState<Workspace>({ tab: 'dashboard' })
@@ -306,7 +309,7 @@ function GrowthPreview() {
   const date = state.selectedDate
   const future = date > state.todayDate
   const saved = useMemo(() => state.confirmed ?? createEmptyGrowthStore(), [state.confirmed])
-  const store = state.pending ?? saved
+  const store = saved
   const view = projectGrowth(store, date, INITIAL_MICRO_TASKS, new Date())
   const breathe = useCallback(() => {
     const task = INITIAL_MICRO_TASKS.find(t => t.id === breathingId)
@@ -363,26 +366,17 @@ function GrowthPreview() {
                 }} />
             </div>
           </div>
-          <fieldset hidden={future} disabled={future} className="min-w-0">
-          <StudentDashboard growthDate={date} tasks={view.tasks} logs={view.logs}
-            onGoToReport={() => navigate('report')}
-            onToggleTask={id => {
-              const task = view.tasks.find(t => t.id === id)
-              if (!future && task) controller.edit((current, today) => recordTask(current, today, date, task, !task.completed))
-            }}
-            onAddCustomProgress={(text, dimension, _points, occurredOn) => {
-              if (future) return
-              controller.edit((current, today) => recordProgress(current, today, occurredOn ?? date,
-                crypto.randomUUID(), text, dimension))
-            }} />
-          </fieldset>
+          <Suspense fallback={null}><Analytics store={saved} today={state.todayDate}/></Suspense>
+          {!future && <Suspense fallback={<p>手帳載入中…</p>}>
+            <DailyJournal store={saved} date={date} today={state.todayDate} controller={controller}/>
+          </Suspense>}
           {store.legacy && <details className="rounded-xl bg-white p-3">
-            <summary>舊版成果（未註明日期） · 舊版 XP {store.legacy.xp ?? '未知'}</summary>
+            <summary>舊版成果（未註明日期）</summary>
             <ul>{view.archive.map((text, index) => <li key={index}>{text}</li>)}</ul>
           </details>}
         </>}
-        {tab === 'companion' && <AICompanion growthPreview onBoostResilience={breathe} />}
-        {tab === 'report' && <TransitionWeeklyReport key={JSON.stringify(view.weekly)} actionRecords={view.weekly} />}
+        {tab === 'companion' && <Suspense fallback={<p>準備陪伴中…</p>}><Coach store={saved} today={state.todayDate} breathe={breathe}/></Suspense>}
+        {tab === 'report' && <Suspense fallback={<p>整理中…</p>}><Analytics store={saved} today={state.todayDate} report={TransitionWeeklyReport}/></Suspense>}
         {state.status === 'ready' && <GrowthStorageNotice {...growth} editing={editing} />}
       </fieldset>}
   </main>

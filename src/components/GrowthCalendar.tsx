@@ -55,7 +55,7 @@ export function GrowthCalendar({ store, today, selected, onSelect }: Props) {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 id="journey" className="flex items-center gap-2 font-extrabold sm:text-xl">
         <Sprout className="text-[var(--color-primary)]" aria-hidden="true"/>
-        <span>我的成長旅程<span className="block text-xs font-semibold text-stone-600 sm:inline" lang="en">｜My Growth Journey</span></span>
+        <span>我的成長旅程<span className="block text-xs font-semibold text-stone-600 sm:inline" lang="en">｜Daily Growth Journey</span></span>
       </h2>
       <button type="button" onClick={() => select(today)} className="rounded-full bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-900 hover:bg-emerald-100">今天</button>
     </div>

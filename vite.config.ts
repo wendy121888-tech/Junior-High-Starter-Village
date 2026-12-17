@@ -62,7 +62,13 @@ export default defineConfig(({ mode }) => {
     env.VITE_BASE_PATH || (env.VERCEL ? '/' : '/Junior-High-Starter-Village/')
 
   return {
-    plugins: [react(), tailwindcss(), localApiPlugin(env.GEMINI_API_KEY)],
+    plugins: [react(), tailwindcss(), localApiPlugin(env.GEMINI_API_KEY), {
+      name: 'dev-hmr',
+      apply: 'serve',
+      transformIndexHtml(html) {
+        return html.replace("connect-src 'self';", "connect-src 'self' ws://localhost:* ws://127.0.0.1:*;")
+      },
+    }],
     base,
   }
 })
